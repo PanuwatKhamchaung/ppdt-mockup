@@ -305,6 +305,8 @@ Production Plan Data Transformation · ภาษาไทย · ปรับป�
 
 **Role ผู้ดำเนินการ: PC — Production Control** ดูแลข้อมูลหลักในเมนู **Master Data** ซึ่งแบ่งเป็น Line Name / Line Code, Process Setup และ Replenishment
 
+ภาพประกอบด้านล่างเป็นหน้าจอระบบจริงวันที่ **4 ธันวาคม 2026** แสดงตำแหน่งปุ่มและตัวอย่างแบบฟอร์ม โดยคลิกภาพเพื่อขยายได้
+
 ปรับปรุงส่วนนี้ตามหน้าจอระบบจริงวันที่ **4 ธันวาคม 2026**: ใช้แบบฟอร์มเพิ่มหรือแก้ไขและบันทึก **ทีละรายการ** ไม่มีปุ่มบันทึกรวมทุกแท็บ ขั้นตอนเดียวกันแสดงใน Flow “ตั้งค่า Master”
 
 ### เริ่มใช้งาน
@@ -316,6 +318,8 @@ Production Plan Data Transformation · ภาษาไทย · ปรับป�
 5. เพิ่มรายการใหม่ด้วย **+ เพิ่มแถว** หรือแก้ไขรายการเดิมด้วย **Edit** ที่แถวนั้น
 
 ### Line Name / Line Code
+
+![หน้า Line Name / Line Code — ใช้ + เพิ่มแถว สำหรับรายการใหม่ หรือ Edit ที่แถวเดิม](assets/master-line-current.jpg)
 
 | ช่องข้อมูล | วิธีกรอก |
 |---|---|
@@ -329,7 +333,11 @@ Production Plan Data Transformation · ภาษาไทย · ปรับป�
 5. กด **เพิ่ม** สำหรับรายการใหม่ หรือ **บันทึก** สำหรับการแก้ไข
 6. กลับดูรายการในตารางและเทียบค่าที่ต้องการ
 
+![แบบฟอร์มแก้ไข Line — กรอก Line Name และ Line Code แล้วกด บันทึก หรือ ยกเลิก](assets/master-line-form-current.jpg)
+
 ### Process Setup
+
+![หน้า Process Setup — เลือกกรอง Line Name ก่อนเพิ่มหรือแก้ไข Process](assets/master-process-current.jpg)
 
 | ช่องข้อมูล | วิธีกรอก |
 |---|---|
@@ -348,7 +356,11 @@ Production Plan Data Transformation · ภาษาไทย · ปรับป�
 
 หากต้องเพิ่ม Process ของอีก Line ให้กลับมาเปลี่ยน **กรอง Line Name** ก่อนเปิดแบบฟอร์มเพิ่มรายการใหม่
 
+![แบบฟอร์มเพิ่ม Process — Line Name อ้างอิง Line ที่เลือก ระบุ Process Code และ Process Link](assets/master-process-form-current.jpg)
+
 ### Replenishment
+
+![หน้า Replenishment — ID 1 No Refill ปิดปุ่มแก้ไขและลบ](assets/master-replenishment-current.jpg)
 
 | ช่องข้อมูล | วิธีกรอก |
 |---|---|
@@ -364,6 +376,8 @@ Production Plan Data Transformation · ภาษาไทย · ปรับป�
 6. ตรวจชื่อและรหัสในตารางหลังบันทึก
 
 **ID 1 (No Refill) แก้ไขหรือลบไม่ได้** ให้ใช้รายการอื่นตามงานที่ได้รับมอบหมาย
+
+![แบบฟอร์มเพิ่ม Replenishment — ระบุชื่อและรหัส แล้วกด เพิ่ม](assets/master-replenishment-form-current.jpg)
 
 ### บันทึก ยกเลิก และแก้ข้อผิดพลาด
 

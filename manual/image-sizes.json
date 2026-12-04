@@ -62,5 +62,29 @@
   "assets/export-history-guide.svg": {
     "width": 1240,
     "height": 690
+  },
+  "assets/master-line-current.jpg": {
+    "width": 762,
+    "height": 893
+  },
+  "assets/master-line-form-current.jpg": {
+    "width": 762,
+    "height": 893
+  },
+  "assets/master-process-current.jpg": {
+    "width": 762,
+    "height": 893
+  },
+  "assets/master-process-form-current.jpg": {
+    "width": 762,
+    "height": 893
+  },
+  "assets/master-replenishment-current.jpg": {
+    "width": 762,
+    "height": 893
+  },
+  "assets/master-replenishment-form-current.jpg": {
+    "width": 762,
+    "height": 893
   }
 }
