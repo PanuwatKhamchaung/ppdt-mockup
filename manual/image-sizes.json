@@ -86,5 +86,9 @@
   "assets/master-replenishment-form-current.jpg": {
     "width": 762,
     "height": 893
+  },
+  "assets/master-replenishment-no-id.png": {
+    "width": 1158,
+    "height": 1358
   }
 }

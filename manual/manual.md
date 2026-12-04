@@ -360,7 +360,7 @@ Production Plan Data Transformation · ภาษาไทย · ปรับป�
 
 ### Replenishment
 
-![หน้า Replenishment — ID 1 No Refill ปิดปุ่มแก้ไขและลบ](assets/master-replenishment-current.jpg)
+![ภาพประกอบ Replenishment — ซ่อนคอลัมน์รหัสการเติมวัสดุตามรูปแบบคู่มือ](assets/master-replenishment-no-id.png)
 
 | ช่องข้อมูล | วิธีกรอก |
 |---|---|
