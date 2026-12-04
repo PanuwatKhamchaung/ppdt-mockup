@@ -718,7 +718,7 @@ const FLOWS = [
     "id": "master",
     "tab": "ตั้งค่า Master",
     "title": "Master Data: ตรวจทุกแท็บก่อนบันทึกพร้อมกัน",
-    "description": "ใช้กับผู้รับผิดชอบข้อมูลหลัก เลือกแก้เฉพาะข้อมูลที่ได้รับมอบหมาย แล้วตรวจ Line, Process และ Replenishment ร่วมกันก่อนบันทึก",
+    "description": "สำหรับ PC ผู้รับผิดชอบ Master Data เลือกแก้เฉพาะข้อมูลที่ได้รับมอบหมาย แล้วตรวจ Line, Process และ Replenishment ร่วมกันก่อนบันทึก",
     "nodes": [
       {
         "id": "m1",
@@ -728,7 +728,7 @@ const FLOWS = [
           "รับค่าที่ต้องเพิ่ม / แก้",
           "และบันทึกค่าเดิม"
         ],
-        "owner": "ผู้ดูแล Master",
+        "owner": "ผู้รับผิดชอบ Master Data (PC)",
         "manual": "chapter-5",
         "actions": [
           "ทราบรายการและค่าที่ต้องเปลี่ยน",
@@ -737,7 +737,7 @@ const FLOWS = [
         ],
         "result": "มีข้อมูลและขอบเขตแก้ไขชัดเจน",
         "roles": [
-          "ADMIN"
+          "PC"
         ]
       },
       {
@@ -747,7 +747,7 @@ const FLOWS = [
           "Master Data",
           "เลือกแท็บที่เกี่ยวข้อง"
         ],
-        "owner": "ผู้ดูแล Master",
+        "owner": "ผู้รับผิดชอบ Master Data (PC)",
         "manual": "chapter-5",
         "actions": [
           "Line: เพิ่ม/แก้ Line Name และ Line Code",
@@ -756,7 +756,7 @@ const FLOWS = [
         ],
         "result": "แก้รายการในแท็บและ Line ที่ถูกต้อง",
         "roles": [
-          "ADMIN"
+          "PC"
         ]
       },
       {
@@ -767,7 +767,7 @@ const FLOWS = [
           "Line Code ไม่ซ้ำ / Process ต่อเนื่อง",
           "ชื่อ Replenishment ถูกกติกาหรือไม่"
         ],
-        "owner": "ผู้ดูแล Master",
+        "owner": "ผู้รับผิดชอบ Master Data (PC)",
         "manual": "chapter-5",
         "yes": "ผ่าน",
         "no": "ไม่ผ่าน",
@@ -785,7 +785,7 @@ const FLOWS = [
             "ตรวจรหัส / ลำดับ / ชื่อ",
             "แล้วตรวจทุกแท็บใหม่"
           ],
-          "owner": "ผู้ดูแล Master",
+          "owner": "ผู้รับผิดชอบ Master Data (PC)",
           "manual": "chapter-5",
           "actions": [
             "แก้ค่าที่ว่าง ซ้ำ หรือขาดลำดับ",
@@ -794,11 +794,11 @@ const FLOWS = [
           ],
           "result": "ไม่มีค่าที่รู้ว่าไม่ผ่านกติกาค้างอยู่",
           "roles": [
-            "ADMIN"
+            "PC"
           ]
         },
         "roles": [
-          "ADMIN"
+          "PC"
         ]
       },
       {
@@ -809,7 +809,7 @@ const FLOWS = [
           "ตรวจครบแล้ว",
           "ต้องการบันทึกหรือไม่"
         ],
-        "owner": "ผู้ดูแล Master",
+        "owner": "ผู้รับผิดชอบ Master Data (PC)",
         "manual": "chapter-5",
         "yes": "บันทึก",
         "no": "ไม่เก็บการแก้",
@@ -826,7 +826,7 @@ const FLOWS = [
             "Cancel changes",
             "ตรวจว่าค่ากลับตามเดิม"
           ],
-          "owner": "ผู้ดูแล Master",
+          "owner": "ผู้รับผิดชอบ Master Data (PC)",
           "manual": "chapter-5",
           "actions": [
             "ใช้ Cancel changes",
@@ -835,11 +835,11 @@ const FLOWS = [
           ],
           "result": "ไม่มีการแก้ไขที่ไม่ตั้งใจเก็บค้างอยู่",
           "roles": [
-            "ADMIN"
+            "PC"
           ]
         },
         "roles": [
-          "ADMIN"
+          "PC"
         ]
       },
       {
@@ -849,7 +849,7 @@ const FLOWS = [
           "Save Master Setup",
           "บันทึกทั้งสามแท็บ"
         ],
-        "owner": "ผู้ดูแล Master",
+        "owner": "ผู้รับผิดชอบ Master Data (PC)",
         "manual": "chapter-5",
         "actions": [
           "กด Save Master Setup",
@@ -858,7 +858,7 @@ const FLOWS = [
         ],
         "result": "ระบบรายงานผลและค่าตรงการเปลี่ยนที่ต้องการ",
         "roles": [
-          "ADMIN"
+          "PC"
         ]
       },
       {
@@ -869,7 +869,7 @@ const FLOWS = [
           "ตรวจข้อมูลหลังบันทึก",
           "แจ้งทีมที่เกี่ยวข้อง"
         ],
-        "owner": "ผู้ดูแล Master / เจ้าของแผน",
+        "owner": "ผู้รับผิดชอบ Master Data (PC)",
         "manual": "chapter-3",
         "actions": [
           "ให้ผู้รับผิดชอบตรวจผลต่อแผนตามกระบวนการทีม",
@@ -877,7 +877,6 @@ const FLOWS = [
         ],
         "result": "ทีมยืนยันข้อมูลที่ได้รับผลกระทบพร้อมใช้งาน",
         "roles": [
-          "ADMIN",
           "PC"
         ]
       }
