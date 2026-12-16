@@ -63,7 +63,7 @@ function showAddress(){
 }
 const approvers=['Trade Marketing','WL2','Finance','WL3','SC']
 const waiting=approvers.map(role=>'Waiting '+role)
-const customers=['The Kitchen Lab','Chef Corner','Bistro 88','Urban Spoon','Cafe Studio','Chef House','Daily Kitchen','Cafe One'],requestTypes=['CD','Marketing','Chain','MT','Chef'],requestType=x=>x.requestType||'CD',types=['Sampling','Brochure','POSM'],states=['Draft',...waiting,'Complete','Reject'],all='--- All ---',months=['October','November','December'],sum=(a,f)=>a.reduce((n,x)=>n+f(x),0),total=o=>sum(Object.entries(o),([k,q])=>products[k][3]*q),units=o=>sum(Object.values(o),q=>q)
+const customers=['The Kitchen Lab','Chef Corner','Bistro 88','Urban Spoon','Cafe Studio','Chef House','Daily Kitchen','Cafe One'],requestTypes=['CD','Marketing','Chain','MT','Chef'],requestType=x=>x.requestType||'CD',types=['Sampling','Brochure','POSM'],states=['Draft','Waiting BE',...waiting,'Complete','Reject'],all='--- All ---',months=['October','November','December'],sum=(a,f)=>a.reduce((n,x)=>n+f(x),0),total=o=>sum(Object.entries(o),([k,q])=>products[k][3]*q),units=o=>sum(Object.values(o),q=>q)
 const organization={}
 for(let region=1;region<=3;region++){
  const groups=organization['RSM Demo '+region]={}
@@ -104,7 +104,7 @@ function loadRecords(rows){
  }
  return rows
 }
-let records=JSON.parse(localStorage.samplingPublicV1||'null')||[0,1,2,3,0,4,0,1].map((s,i)=>({id:([1,3,6].includes(i)?'PR':'SR')+'260'+(145+i),type:types[i===3?2:[1,6].includes(i)?1:0],r:i%7,...demoAssignment(i%7),customer:customers[i],state:['Complete',waiting[0],'Draft','Reject',waiting[2]][s],value:[2450,3200,1585,4100,980,5600,1750,2890][i],due:'2026-11-18',day:'2026-11-'+String([1,3,5,6,7,8,9,10][i]).padStart(2,'0'),items:i==2?{0:5,1:3}:null,detail:['2 SKUs • 8 units','3 items • 10 units','','4 items • 12 units','1 SKU • 4 units','5 SKUs • 18 units','2 items • 5 units','3 SKUs • 9 units'][i]}))
+let records=JSON.parse(localStorage.samplingPublicV1||'null')||[0,1,2,3,0,4,0,1].map((s,i)=>({id:([1,3,6].includes(i)?'PR':'SR')+'260'+(145+i),type:types[i===3?2:[1,6].includes(i)?1:0],r:i%7,...demoAssignment(i%7),customer:customers[i],state:['Complete',i===1?'Waiting BE':waiting[0],'Draft','Reject',waiting[2]][s],value:[2450,3200,1585,4100,980,5600,1750,2890][i],due:'2026-11-18',day:'2026-11-'+String([1,3,5,6,7,8,9,10][i]).padStart(2,'0'),items:i===1?{10:100,11:250}:i==2?{0:5,1:3}:null,detail:['2 SKUs • 8 units','3 items • 10 units','','4 items • 12 units','1 SKU • 4 units','5 SKUs • 18 units','2 items • 5 units','3 SKUs • 9 units'][i]}))
 let form={},basket={},visible=[],shown=[],report=[],expanded=new Set([0]),month='October',kind=all,repFilter=-1,current=0
 function persist(){localStorage.samplingPublicV1=JSON.stringify(records)}
 function refreshSaved(e){
@@ -285,7 +285,8 @@ cascade();if(!viewing&&form.r>=activeCount)$('selection').previousElementSibling
   sku()
   $('content').insertAdjacentHTML('beforeend','<div class="control"><b>SC Submit • จำลองการส่งอีเมล 3 ฉบับ</b><p>Receiver · Service Infinity · '+esc(requestType(form))+' / '+esc(form.cd)+'</p><small>แต่ละฉบับแนบสรุปคำขอและรายการสินค้า • 2 PDF + 2 Excel</small></div>')
  }
- if(viewing==='review')$('content').insertAdjacentHTML('beforeend','<div class="actions"><b>'+esc(form.id)+' • '+esc(form.state)+'</b>'+btn('Reject','decide(false)','black')+btn(scReview()?'Submit':'Approve','decide(true)')+'</div>')
+ if(viewing==='review')$('content').insertAdjacentHTML('beforeend','<div class="actions"><b>'+esc(form.id)+' • '+esc(form.state)+'</b>'+btn('Reject','decide(false)','black')+btn(form.state==='Waiting BE'?'Confirm stock':scReview()?'Submit':'Approve','decide(true)')+'</div>')
+ if(form.state==='Waiting BE'||form.stock)stockReview(form)
  return
 }
 form.type=v('itemType')
@@ -342,7 +343,7 @@ function commit(draft){if(!readRequest())return;if(!units(basket))return alert('
 if(form.id&&!records.some(x=>x.id===form.id&&x.state==='Draft'))return alert('Draft changed in another tab. Please reopen Request Status.')
 if(!draft&&(!accepting()||form.due<todayISO()))return alert('อยู่นอกรอบรับคำขอหรือวันที่รับสินค้าไม่ถูกต้อง')
 if(!draft&&(!allocated()||used()+amount(basket)>allocated()))return alert('กรุณาตรวจสอบงบ ASM อีกครั้ง');let id=form.id||((form.type==='Sampling'?'SR':form.type==='Brochure'?'BR':'PR')+(1+Math.max(260152,...records.map(x=>+x.id.slice(2)))))
-let previous=records;records=records.filter(x=>x.id!=id);records.unshift({...form,id,requested:{...basket},items:fullCases(basket),value:amount(basket),state:draft?'Draft':waiting[0],day:form.day||todayISO(),newEntry:true});
+let previous=records;records=records.filter(x=>x.id!=id);records.unshift({...form,id,requested:{...basket},items:fullCases(basket),value:amount(basket),state:draft?'Draft':'Waiting BE',day:form.day||todayISO(),newEntry:true});
 try{persist()}catch(e){records=previous;alert('Save failed. Please allow browser storage and retry.');return}
 form={};basket={};navigate(4)
 $('matches').insertAdjacentHTML('beforebegin','<p role="status" style="background:#e6f6eb;padding:12px" class="good"><b>✓ '+(draft?'บันทึกแบบร่างแล้ว':'ส่งคำขอแล้ว')+' • '+id+'</b>　'+esc(records[0].customer)+'</p>')
@@ -359,12 +360,57 @@ function backToList(){
 function review(i){
  if(records[i].state.startsWith('Waiting'))view(i,'review')
 }
+function stockReview(x){
+ const editable=viewing==='review'&&x.state==='Waiting BE'
+ const needs=x.stock?.needs||x.items||{}
+ const body=Object.entries(needs).map(([k,n])=>{
+  const value=x.stock?.available[k]??''
+  const input='<input style="width:105px" id="stock'+k+'" aria-label="Stock '+products[k][0]+'" type="number" min="0" step="1" placeholder="PCS" value="'+value+'" oninput="checkStock()">'
+  return [products[k][0],products[k][1],n,editable?input:value===''?'–':value,'<span id="result'+k+'"></span>']
+ })
+ $('selection').insertAdjacentHTML('afterend','<section id="stockPanel"><h3>BE • Stock Review</h3><p>ตรวจสต็อกเทียบกับจำนวนจัดส่งหลังปัดเต็มลัง (PCS) ณ ขั้น BE</p>'+table(['SKU','Product','Delivery PCS','Available PCS','Stock status'],body)+'<div class="actions"><span role="status" id="stockCount"></span>'+(editable?btn('Save stock review','decide(null)','black'):'')+'</div></section>')
+ checkStock()
+}
+function checkStock(){
+ const needs=form.stock?.needs||form.items||{},available={}
+ let ready=0,valid=true
+ for(const [k,n] of Object.entries(needs)){
+  const field=$('stock'+k),value=field?field.value:form.stock?.available[k]??''
+  const invalid=field&&!field.validity.valid
+  const result=$('result'+k)
+  if(invalid){valid=false;result.innerHTML='<b class="bad">Invalid PCS</b>';continue}
+  if(value===''){result.innerHTML='<b class="draft">Pending</b>';continue}
+  available[k]=Number(value)
+  if(available[k]>=n){ready++;result.innerHTML='<b class="good">In stock</b>'}
+  else result.innerHTML='<b class="bad">Short '+(n-available[k])+' PCS</b>'
+ }
+ const count=Object.keys(needs).length,ok=count>0&&ready===count&&valid
+ $('stockCount').textContent=ready+' / '+count+' SKU พร้อมจัดส่ง'
+ const forward=document.querySelector('[aria-label="Confirm stock"]')
+ if(forward)forward.disabled=!ok
+ return {valid,ok,available,needs:{...needs}}
+}
 function decide(yes){
  if(viewing!=='review'||current!==1)return
  const x=records.find(r=>r.id===form.id)
  if(!x||x.state!==form.state||!x.state.startsWith('Waiting')){
   alert('สถานะคำขอเปลี่ยนแล้ว กรุณาตรวจสอบอีกครั้ง')
   return backToList()
+ }
+ if(x.state==='Waiting BE'){
+   const stock=checkStock()
+   if(!stock.valid||yes===true&&!stock.ok)return alert('กรุณาตรวจสอบจำนวนสต็อกให้ครบทุก SKU')
+   if(JSON.stringify(x.stock)!==JSON.stringify(form.stock))return alert('มีการเปลี่ยนแปลงผลตรวจ กรุณาเปิด Review ใหม่')
+   const updated={...x,stock:{needs:stock.needs,available:stock.available,checkedAt:new Date().toISOString()}}
+   if(yes===true)updated.state=waiting[0]
+   if(yes===false){updated.rejectedAt=x.state;updated.state='Reject'}
+   const i=records.indexOf(x)
+   records[i]=updated
+   try{persist()}catch(e){records[i]=x;return alert('บันทึกไม่สำเร็จ')}
+   if(yes===null){form={...updated};$('stockCount').textContent+=' • บันทึกแล้ว';return}
+   backToList()
+   $('content').insertAdjacentHTML('afterbegin','<p class="basket" role="status">'+esc(updated.id)+' • '+state(updated.state)+'</p>')
+   return
  }
  if(yes===null&&!scReview())return
  const previous={...x}
@@ -394,7 +440,8 @@ function decide(yes){
 }
 function progress(x){
  const rejected=x.state==='Reject'
- const roles=x.rejectedAt==='Waiting ASM'?['ASM',...approvers]:approvers
+ const be=x.state==='Draft'||x.state==='Waiting BE'||!!x.stock
+ const roles=be?['BE',...approvers]:x.rejectedAt==='Waiting ASM'?['ASM',...approvers]:approvers
  const labels=[requestType(x),...roles,'Complete']
  const sequence=['Draft',...roles.map(role=>'Waiting '+role),'Complete']
  let index=sequence.indexOf(rejected?x.rejectedAt:x.state)
@@ -403,9 +450,9 @@ function progress(x){
   labels[index]=x.rejectedAt?labels[index]+' · Reject':'Reject'
   labels.length=index+1
  }
- return '<div class="track" aria-label="Request progress">'+labels.map((label,i)=>{
+ return '<div class="track" style="overflow-x:auto" aria-label="Request progress">'+labels.map((label,i)=>{
  const cls=i>index?'later':i!==index?'':rejected?'rejected':x.state==='Complete'?'':'now'
- return '<span class="node '+cls+'"><i>'+(i===0?'•':label==='Complete'?'✓':i)+'</i><b>'+esc(label)+'</b></span>'
+ return '<span class="node '+cls+'" style="min-width:75px"><i>'+(i===0?'•':label==='Complete'?'✓':be&&i===1?'BE':be?i-1:i)+'</i><b>'+esc(be&&i===1?(rejected&&index===1?'Stock · Reject':'Stock Review'):label)+'</b></span>'
  }).join('')+'</div>'
 }
 function periodFilters(){
