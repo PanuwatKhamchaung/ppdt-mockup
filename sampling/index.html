@@ -1,0 +1,454 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>UFS Daily | Sample & Premium Request</title>
+<link rel="stylesheet" href="sampling.css">
+<header><button class="secondary" aria-label="Toggle menu" onclick="document.body.classList.toggle('closed')"><svg viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>UFS Daily / <b id="titleText"></b><small>INTERACTIVE MOCKUP</small></header>
+<aside><div class="brand"><strong>U</strong>Unilever<br>Food<br>Solutions</div><div class="identity"><i>DU</i><div><b>Demo User</b><small>Demo · Local data only</small></div></div>
+<div class="lookup"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><input type="search" id="menuQuery" placeholder="Search menu" aria-label="Search menu"></div>
+<h3>Sampling &amp; Premium</h3><nav id="nav"></nav>
+<button onclick="logout()"><svg viewBox="0 0 24 24"><path d="M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5"/></svg>Logout</button></aside><main id="app"></main><dialog id="pop"></dialog>
+<script src="jszip.min.js"></script><script src="pdf-lib.min.js"></script><script src="sc-mail.js"></script>
+<script>
+const $=id=>document.getElementById(id),v=id=>$(id).value.trim(),esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),baht=n=>'฿'+n.toLocaleString('en-US'),date=s=>s?new Date(s+'T12:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}).replaceAll(' ','-'):'–'
+const titles=['Sample & Premium Request','Request Information','Select SKU & Quantity','Budget Check','Request Status','Team Summary','ASM Drill-Down'],paths=['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M4 20q0-8 8-8t8 8M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0','M3 3h18v18H3z M8 8h8v8H8z','M3 5h18v14H3z M3 10h18M6 15h6','M4 3h16v18H4z M8 8h8M8 12h8M8 16h5','M3 20h18M6 17V9m6 8V4m6 13v-6','M12 3v8M4 16v-5h16v5M12 11v5M2 16h4v4H2zM10 16h4v4h-4zM18 16h4v4h-4z']
+const products=[[681234,'KNORR Chicken Powder 1kg','KNORR',185,'Seasoning'],[681987,'BEST FOODS Mayonnaise 1L','BEST FOODS',220,'Dressing'],[682104,'LIPTON Ice Tea Lemon 500g','LIPTON',165,'Beverage'],[682515,'KNORR Demi Glace 1kg','KNORR',340,'Sauce'],[682890,'BEST FOODS Seafood Dressing','BEST FOODS',195,'Dressing'],[683002,'KNORR Rostip 1kg','KNORR',230,'Seasoning'],[791201,'UFS Chef Apron','UFS',320,'Apparel'],[791202,'UFS Tote Bag','UFS',200,'Accessories'],[791203,'UFS Chef Cap','UFS',150,'Apparel'],[791204,'UFS Tumbler','UFS',410,'Accessories']]
+// Sample master data, in SKU order.
+products.push(
+ [811001,'KNORR Recipe Booklet','KNORR',12,'Recipe Book'],
+ [811002,'BEST FOODS Menu Ideas','BEST FOODS',8,'Leaflet'],
+ [811003,'UFS Product Catalogue','UFS',25,'Catalogue'],
+ [821001,'KNORR Counter Display','KNORR',180,'Display'],
+ [821002,'BEST FOODS Table Tent','BEST FOODS',35,'Table Tent'],
+ [821003,'UFS A3 Poster','UFS',45,'Poster'])
+const itemGroup=i=>i<6?'Sampling':i<10?'Premium':i<13?'Brochure':'POSM'
+const pack=[6,6,12,6,6,12,10,20,10,6,25,50,10,4,10,10]
+const cases=(k,n)=>Math.ceil(n/pack[k])
+const shipped=(k,n)=>cases(k,n)*pack[k]
+const fullCases=o=>Object.fromEntries(Object.entries(o).map(([k,n])=>[k,shipped(k,n)]))
+const amount=o=>total(fullCases(o))
+const caseCount=o=>sum(Object.entries(o),([k,n])=>cases(k,n))
+const todayISO=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Bangkok'})
+function requestWindow(){
+ const saved=localStorage.samplingPeriodV1
+ if(saved)return JSON.parse(saved)
+ const d=todayISO(),[y,m]=d.split('-').map(Number)
+ return {start:d.slice(0,8)+'01',end:d.slice(0,8)+new Date(y,m,0).getDate()}
+}
+function accepting(day=todayISO()){
+ const w=requestWindow();return w.start<=day&&day<=w.end
+}
+function windowLabel(){
+ const w=requestWindow()
+ return '<div class="windowNote"><b>Request period</b> '+date(w.start)+' – '+date(w.end)+' <span class="'+(accepting()?'good':'bad')+'">'+(accepting()?'Open':'Closed • Save Draft only')+'</span></div>'
+}
+function configurePeriod(){
+ const w=requestWindow()
+ pop.oncancel=null
+ pop.innerHTML='<h2>Request period</h2><p>ตั้งค่ารอบรับคำขอใน Mockup ตามเวลาไทย • นับรวมวันแรกและวันสุดท้าย</p><label>Start date<input type="date" id="startDate" value="'+w.start+'"></label><label>End date<input type="date" id="endDate" value="'+w.end+'"></label><div class="actions">'+btn('Cancel','pop.close()','black')+btn('Save period','savePeriod()')+'</div>'
+ pop.showModal()
+}
+function savePeriod(){
+ const start=v('startDate'),end=v('endDate')
+ if(!start||!end||start>end)return alert('กรุณาตรวจสอบวันเริ่มต้นและสิ้นสุด')
+ localStorage.samplingPeriodV1=JSON.stringify({start,end});pop.close()
+ $('windowInfo').innerHTML=windowLabel()
+}
+function defaultAddress(r,name){
+ const i=shopsByCD[r]?.indexOf(name)??-1
+ if(i<0)return ''
+ const roads=['ถ.สุขุมวิท เขตวัฒนา กรุงเทพฯ 10110','ถ.สีลม เขตบางรัก กรุงเทพฯ 10500','ถ.ลาดพร้าว เขตจตุจักร กรุงเทพฯ 10900','ถ.สาทรใต้ เขตสาทร กรุงเทพฯ 10120','ถ.พระราม 9 เขตห้วยขวาง กรุงเทพฯ 10310']
+ return (101+r)+'/'+(i+1)+' '+roads[i]
+}
+function showAddress(){
+ const customer=v('customer'),r=sales.indexOf(v('rep'))
+ $('address').value=(customer===form.customer&&r===form.r&&form.address)||defaultAddress(r,customer)
+}
+const approvers=['Trade Marketing','WL2','Finance','WL3','SC']
+const waiting=approvers.map(role=>'Waiting '+role)
+const customers=['The Kitchen Lab','Chef Corner','Bistro 88','Urban Spoon','Cafe Studio','Chef House','Daily Kitchen','Cafe One'],requestTypes=['CD','Marketing','Chain','MT','Chef'],requestType=x=>x.requestType||'CD',types=['Sampling','Brochure','POSM'],states=['Draft',...waiting,'Complete','Reject'],all='--- All ---',months=['October','November','December'],sum=(a,f)=>a.reduce((n,x)=>n+f(x),0),total=o=>sum(Object.entries(o),([k,q])=>products[k][3]*q),units=o=>sum(Object.values(o),q=>q)
+const organization={}
+for(let region=1;region<=3;region++){
+ const groups=organization['RSM Demo '+region]={}
+ for(let i=1;i<=3;i++){
+  const team=(region-1)*3+i
+  groups['ASM Demo '+team]=Array.from({length:5},(_,n)=>'CD-'+String((team-1)*5+n+1).padStart(3,'0')).join('|')
+ }
+}
+const managers={},codes=[],salesASM=[],salesRSM=[]
+for(const [rsm,groups] of Object.entries(organization)){
+ managers[rsm]=Object.keys(groups)
+ for(const [asm,entries] of Object.entries(groups)){
+  for(const code of entries.split('|')){
+   codes.push(code);salesASM.push(asm);salesRSM.push(rsm)
+  }
+ }
+}
+const asmNames=Object.values(managers).flat(),activeCount=codes.length
+const reps=codes.map(()=>''),sales=[...codes]
+// The sample transactions retain their original PUSH / PULL split.
+const sampleIds=[0,1,2,5,6,7,3]
+function demoAssignment(i){
+ const r=sampleIds[i]
+ return {r,cd:codes[r],asm:salesASM[r],rsm:salesRSM[r]}
+}
+function loadRecords(rows){
+ for(const x of rows){
+  if(x.type==='Sample')x.type='Sampling'
+  if(x.state==='Waiting ASM')x.state=waiting[0]
+  if(!x.cd&&!x.newEntry&&x.r<7){Object.assign(x,demoAssignment(x.r));continue}
+  x.cd??='CD'+String(x.r+1).padStart(3,'0')
+  let r=codes.indexOf(x.cd)
+  if(r<0){
+   r=codes.length;codes.push(x.cd);sales.push(x.cd+' (legacy)');reps.push('')
+  }
+  x.r=r
+  if(r<activeCount){x.asm=salesASM[r];x.rsm=salesRSM[r]}
+ }
+ return rows
+}
+let records=JSON.parse(localStorage.samplingPublicV1||'null')||[0,1,2,3,0,4,0,1].map((s,i)=>({id:([1,3,6].includes(i)?'PR':'SR')+'260'+(145+i),type:types[i===3?2:[1,6].includes(i)?1:0],r:i%7,...demoAssignment(i%7),customer:customers[i],state:['Complete',waiting[0],'Draft','Reject',waiting[2]][s],value:[2450,3200,1585,4100,980,5600,1750,2890][i],due:'2026-11-18',day:'2026-11-'+String([1,3,5,6,7,8,9,10][i]).padStart(2,'0'),items:i==2?{0:5,1:3}:null,detail:['2 SKUs • 8 units','3 items • 10 units','','4 items • 12 units','1 SKU • 4 units','5 SKUs • 18 units','2 items • 5 units','3 SKUs • 9 units'][i]}))
+let form={},basket={},visible=[],shown=[],report=[],expanded=new Set([0]),month='October',kind=all,repFilter=-1,current=0
+function persist(){localStorage.samplingPublicV1=JSON.stringify(records)}
+function refreshSaved(e){
+ if(e.key!='samplingPublicV1'||!e.newValue)return
+ if(e.newValue===JSON.stringify(records))return
+ records=loadRecords(JSON.parse(e.newValue))
+ if(pop.open){pop.close()}
+ if(current===0)home()
+ if(current===4)searchStatus()
+
+ if(current===3)budget()
+ if(current>=5)reportRows()
+}
+window.addEventListener('storage',refreshSaved)
+window.addEventListener('focus',()=>refreshSaved({key:'samplingPublicV1',newValue:localStorage.samplingPublicV1}))
+function syncQty(){
+ if(current!==1)return true
+ let next={}
+ for(const [k,q] of Object.entries(quantities)){
+  if(!Number.isInteger(q)||q<0||q>99999){alert('Enter a whole number from 0 to 99999.');return false}
+  if(q)next[k]=q
+ }
+ for(const i of visible)if($('c'+i).checked&&!Object.hasOwn(quantities,i))next[i]=1
+ basket=next
+ cart()
+ return true
+}
+const glyphs={
+ home:'M3 4h18v16H3zM3 9h18M9 9v11M13 13h4m-4 3h4',
+ request:'M14 3H5v18h14V8zM14 3v5h5M8 14h8m-4-4v8',
+ chart:'M3 20h18M6 16v-5m6 5V4m6 12V8',
+ tree:'M9 3h6v5H9zM12 8v4M5 16v-4h14v4M2 16h6v5H2zM16 16h6v5h-6z',
+ menu:'M3 5h18M3 12h18M3 19h18',
+ Search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6',
+ Reset:'M4 11a8 8 0 1 1 2 7M4 4v7h7',
+ 'New Request':'M4 12h16M12 4v16',
+ 'My Drafts':'M14 3H4v18h16V11M10 15l1-4 8-8 3 3-8 8z',
+ View:'M2 12q10-15 20 0-10 15-20 0M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+ Edit:'M4 16L17 3l4 4L8 20l-5 1zM14 6l4 4',
+ Review:'M9 4H5v17h14V4h-4M9 2h6v5H9zM8 14l3 3 5-6',
+ Delete:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',
+ Export:'M12 3v12m-5-5 5 5 5-5M4 15v6h16v-6',
+ 'Export Detail':'M4 3h16v18H4zM4 9h16M4 15h16M10 9v12',
+ Back:'M20 12H4m7-7-7 7 7 7',
+ Continue:'M4 12h16m-7-7 7 7-7 7',
+ Approve:'M4 12l5 5L20 6',Reject:'M6 6l12 12M6 18L18 6',
+ Logout:'M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5',
+ 'Save Draft':'M4 3h12l5 5v13H4zM8 3v6h8V3M8 21v-7h9v7'
+}
+function icon(k){return glyphs[k]?'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+glyphs[k]+'"/></svg>':''}
+function btn(text,fn,c=''){
+ const compact=['View','Edit','Review','Delete'].includes(text)&&/^(view|edit|review|removeDraft)\(/.test(fn)
+ const cls=compact?'link iconOnly '+text.toLowerCase():text==='Reject'?'danger':text.startsWith('Export')?'secondary':c
+ return '<button title="'+text+'" aria-label="'+text+'" class="'+cls+'" onclick="'+fn+'">'+icon(text)+(compact?'':text)+'</button>'
+}
+function layout(p){
+ const active=p===6?5:p===4?0:p===3?1:p
+ const names=['Request Status','New Request','','','','Team Summary','ASM Drill-Down']
+ const symbols=['home','request','','','','chart','tree']
+ const sub=['SAMPLING','REQUEST FORM','','BUDGET CONTROL','SAMPLING','BUDGET OVERVIEW','SALES HIERARCHY']
+ const title=titles[p===1?0:p]
+ $('titleText').textContent=title
+ $('nav').innerHTML=[0,5].map(i=>'<button aria-label="'+names[i]+'" title="'+names[i]+'" class="'+(active===i?'on':'')+'" onclick="'+('navigate('+i+')')+'">'+icon(symbols[i])+names[i]+'</button>').join('')
+ $('menuQuery').value=''
+ if(innerWidth<=1150)document.body.classList.remove('closed')
+ $('app').innerHTML='<div class="heading"><div class="emblem">'+icon(symbols[active])+'</div><div><small>'+sub[p]+'</small><h2>'+title+'</h2></div><div class="row" id="pageTools"></div></div><div id="content"></div>'
+}
+$('menuQuery').oninput=()=>{for(const b of $('nav').children)b.hidden=!b.textContent.toLowerCase().includes(v('menuQuery').toLowerCase())}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&innerWidth<=1150)document.body.classList.remove('closed')})
+document.addEventListener('click',e=>{if(innerWidth<=1150&&!e.target.closest('aside,header,button'))document.body.classList.remove('closed')})
+function renderStatus(){
+ $('pageTools').innerHTML=btn('Request Period','configurePeriod()','link')+btn('My Drafts','drafts()','link')+btn('New Request','fresh()')
+ $('content').innerHTML='<div class="filters status">'+periodFilters()+hierarchy()+select('CD / Sales','team',[all,...sales])+select('Request Type','type',[all,...requestTypes])+select('Status','state',[all,...states])+'<div class="tools">'+btn('Search','searchStatus()')+'<button class="secondary" title="Reset filters" aria-label="Reset filters" onclick="statusPage()">'+icon('Reset')+'</button></div></div><section class="sheet"><div class="toolbar"><h3>Requests</h3><span id="count"></span><div class="lookup">'+icon('Search')+'<input type="search" id="query" placeholder="Search request, sales or SKU" aria-label="Search requests" oninput="searchStatus()"></div>'+btn('Export','exportList(false)')+btn('Export Detail','exportList(true)')+'</div><div id="matches"></div></section>'
+ $('content').insertAdjacentHTML('afterbegin','<div id="windowInfo">'+windowLabel()+'</div>')
+ cascade(searchStatus)
+ for(const key of ['year','period','team','type','state'])$(key).onchange=searchStatus
+ searchStatus()
+}
+function select(label,id,a,x=all){return '<label>'+label+'<select id="'+id+'">'+a.map(z=>'<option '+(z==x?'selected':'')+'>'+esc(z)+'</option>').join('')+'</select></label>'}
+function table(head,rows){return '<div class="scroll"><table><thead><tr>'+head.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+ (rows.map(row=>'<tr>'+row.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')||'<tr><td colspan="'+head.length+'">No matching requests</td></tr>')+'</tbody></table></div>'}
+function navigate(p){if(p===0)p=4;
+if(p===2)p=1
+if(p===1&&current===1)return $('nav').className=''
+if(p===3&&current===1)return viewing?undefined:checkCart()
+if(p===3&&(!units(basket)||!allocated()))p=1
+if(p==4)repFilter=-1
+go(p)}
+let viewing=false,backFilters=null
+function go(p){
+ if(viewing&&p!==1){viewing=false;form={};basket={}}
+ current=p;layout(p);[home,info,sku,budget,statusPage,summary,summary][p]();window.scrollTo(0,0)}
+function logout(){pop.innerHTML='<h2>UFS Daily</h2><p>Demo session ended.</p>'+btn('Sign in','pop.close();fresh(4)');pop.oncancel=e=>e.preventDefault();pop.showModal()}
+function fresh(p=1){viewing=false;form={};basket={};go(p)}
+function state(s){return '<b class="'+(s=='Complete'?'good':s=='Reject'?'bad':s=='Draft'?'draft':'wait')+'">'+s+'</b>'}
+function details(x){return x.items?Object.keys(x.items).length+' SKUs • '+units(x.items)+' units':x.detail}
+function list(a,mode){let h=mode==0?['Seq','Request No.','Type','Status','Budget','Action']:['Seq','Action','Request Number',...(mode==1?['Request Type']:['ASM','CD / Sales • Customer']),mode==1?'Customer':'Request Type','Status',...(mode==1?['Request Value','Request Date']:['Request Detail','Request Date','Value'])]
+return table(h,a.map((x,i)=>{let j=records.indexOf(x),act=x.state=='Draft'?btn('View','view('+j+')','link')+btn('Edit','edit('+j+')','link')+(mode?btn('Delete','removeDraft('+j+')','link'):''):btn('View','view('+j+')','link');if(x.state.startsWith('Waiting'))act+=btn('Review','review('+j+')','link');return mode==0?[i+1,x.id,requestType(x),state(x.state),baht(x.value),act]:[i+1,act,x.id,...(mode==1?[]:[esc(x.asm&&x.asm!==all?x.asm:'–')]),mode==1?requestType(x):esc(sales[x.r])+'<br><small>'+esc(x.customer)+'</small>',mode==1?esc(x.customer):requestType(x),state(x.state),mode==1?baht(x.value):details(x),date(x.day),...(mode==2?[baht(x.value)]:[])]}))}
+function drafts(){navigate(4);$('state').value='Draft';searchStatus()}
+function home(){$('content').innerHTML='<div class="home"><div class="hero"><b>UFS DAILY</b><h1>SAMPLE &amp; PREMIUM<br>REQUEST PORTAL</h1><p>Create a sample or premium request, check your budget and track approvals.</p><div class="row">'+btn('New Request','fresh()')+btn('View Status','navigate(4)','black')+btn('My Drafts','drafts()','link')+'</div></div><div class="panel"><h3>SAMPLE &amp; PREMIUM STATUS</h3>'+list(records.slice(0,5),0)+'</div></div>'}
+loadRecords(records)
+let reportManagers={}
+function hierarchy({rsm=all,asm=all}={}){
+ if(viewing&&form.r>=activeCount)return select('RSM','rsm',[rsm])+select('ASM','asm',[asm])
+ const names=managers[rsm]||asmNames
+ return select('RSM','rsm',[all,...Object.keys(managers)],rsm)+select('ASM','asm',[all,...names,],asm)
+}
+const shopsByCD=codes.map((code,r)=>{
+ const shops=customers.filter((_,i)=>sampleIds[i%7]===r)
+ for(const brand of ['Garden Café','River Kitchen','Market Bistro','Sunrise Bakery','Corner Grill']){
+  if(shops.length===5)break
+  shops.push(brand+' • '+code)
+ }
+ return shops
+})
+function updateCustomer(initial=false){
+ const r=sales.indexOf(v('rep')),field=$('customer'),names=shopsByCD[r]||[]
+ field.disabled=r<0
+ field.replaceChildren(new Option(r<0?'Select CD / Sales first':'Select customer',''),...names.map(n=>new Option(n,n)))
+ if(initial&&form.customer){
+  if(names.includes(form.customer))field.value=form.customer
+  else field.options[0].text='เลือกใหม่ • ร้านเดิม '+form.customer+' ไม่อยู่ในสังกัด'
+ }
+}
+function filterSales(initial=false){
+ const field=$('rep')||$('team')
+ if(!field||viewing)return
+ const request=field.id==='rep',manager=v('asm'),region=v('rsm')
+ const groups=region===all?Object.values(organization):[organization[region]]
+ const choices=groups.flatMap(group=>Object.entries(group||{}).filter(([asm])=>manager===all||asm===manager).flatMap(([,list])=>list.split('|')))
+ const locked=request&&manager===all
+ const caption=request?(locked?'Select ASM first':'Select 1 CD / Sales'):manager===all?all:'All ('+choices.length+') • '+manager
+ field.replaceChildren(new Option(caption,request?'':all),...(locked?[]:choices.map(name=>new Option(name,name))))
+ field.disabled=locked
+ if(request){field.multiple=false;field.required=true;field.options[0].disabled=true}
+ if(initial&&request&&choices.includes(sales[form.r])&&!locked)field.value=sales[form.r]
+ else if(request&&choices.length===1&&!locked)field.value=choices[0]
+
+ if(request){field.onchange=()=>{updateCustomer();showAddress()};updateCustomer(initial);showAddress()}
+}
+function cascade(refresh){
+ filterSales(true)
+ $('rsm').onchange=()=>{
+  const names=managers[v('rsm')]||asmNames
+  $('asm').replaceChildren(...[all,...names].map(name=>new Option(name,name)))
+  filterSales();refresh?.()
+ }
+ $('asm').onchange=()=>{if(current===1&&v('asm')!==all){$('rsm').value=salesRSM[salesASM.indexOf(v('asm'))]}filterSales();refresh?.()}
+}
+function inScope(x){
+ return (v('rsm')===all||x.rsm===v('rsm'))&&(v('asm')===all||x.asm===v('asm'))
+}
+const year=()=>select('Year','year',[2026])
+function draftLines(o,t){
+ if(!o||!units(o))return '<p class="wait">แบบร่างนี้ไม่มีรายการสินค้าที่บันทึกไว้</p>'
+ return lines(o,t)+'<p class="row"><b>'+units(o)+' units</b><b class="right">Total Request　'+baht(total(o))+'</b></p>'
+}
+function info(){
+if(!viewing&&form.r>=activeCount){form.asm=all;form.rsm=all}
+if(!viewing&&form.r!=null&&form.r<activeCount&&form.asm!==salesASM[form.r]){
+ form.asm=salesASM[form.r]
+ if(!managers[form.rsm]?.includes(form.asm))form.rsm=all
+}
+const shops=viewing&&form.customer?[form.customer]:[]
+const customerField='<label>Customer<select id="customer" required><option value="">Select customer</option>'+shops.map(c=>'<option '+(c===form.customer?'selected':'')+'>'+esc(c)+'</option>').join('')+'</select></label>'
+$('content').innerHTML=progress(form.id?form:{state:'Draft',requestType:form.requestType})+(form.id?'<div class="row"><b>'+esc(form.id)+'</b>'+state(form.state)+' • '+(viewing==='review'?'Review':viewing?'View only':'Edit')+' • '+date(form.day)+'<span class="right"></span>'+(viewing?btn('Print / PDF','print()','link')+btn('Back','backToList()','black'):'')+'</div>':'')+'<h3>Request Information</h3><div class="filters form">'+year()+'<label>Required Date<input id="due" required type="date" value="'+esc(form.due||(viewing?'':todayISO()))+'"></label>'+hierarchy(form)+select('CD / Sales','rep',sales,sales[form.r])+select('Request Type','type',requestTypes,requestType(form))+select('Item Type','itemType',form.type==='Premium'?[...types,'Premium']:types,form.type)+customerField+'<label class="addressField">Default Customer Address · ข้อมูลตัวอย่าง<input id="address" readonly placeholder="เลือกร้านค้าเพื่อแสดงที่อยู่"></label></div><h3>Select SKU &amp; Quantity</h3><div id="selection"></div><h3>Request purpose / remark</h3><textarea id="remark" rows="3" placeholder="Enter purpose of sample or premium request">'+esc(form.remark)+'</textarea>'
+$('customer').onchange=showAddress
+if(viewing)$('address').value=form.address||defaultAddress(form.r,form.customer)||'–'
+else{
+ $('due').min=todayISO()
+ if(v('due')<todayISO())$('due').value=todayISO()
+ $('content').querySelector('.track').insertAdjacentHTML('afterend',windowLabel())
+}
+cascade();if(!viewing&&form.r>=activeCount)$('selection').previousElementSibling.insertAdjacentHTML('beforebegin','<p class="wait">รหัสเดิม '+esc(form.cd)+' กรุณาเลือก ASM, CD / Sales และร้านค้าใหม่ก่อนบันทึก</p>');if(viewing){
+ $('content').querySelectorAll('input,select,textarea').forEach(el=>el.disabled=true)
+ $('selection').innerHTML=form.items?draftLines(form.items,form.type):'<div class="basket">'+esc(details(form))+' • <b>'+baht(form.value)+'</b><p>ไม่มีรายละเอียด SKU ในข้อมูลตัวอย่าง</p></div>'
+ if(form.sentAt)$('content').insertAdjacentHTML('beforeend','<div class="actions">'+btn('Email preview','reopenEmail()','black')+'</div>')
+ if(scReview()){
+  sku()
+  $('content').insertAdjacentHTML('beforeend','<div class="control"><b>SC Submit • จำลองการส่งอีเมล 3 ฉบับ</b><p>Receiver · Service Infinity · '+esc(requestType(form))+' / '+esc(form.cd)+'</p><small>แต่ละฉบับแนบสรุปคำขอและรายการสินค้า • 2 PDF + 2 Excel</small></div>')
+ }
+ if(viewing==='review')$('content').insertAdjacentHTML('beforeend','<div class="actions"><b>'+esc(form.id)+' • '+esc(form.state)+'</b>'+btn('Reject','decide(false)','black')+btn(scReview()?'Submit':'Approve','decide(true)')+'</div>')
+ return
+}
+form.type=v('itemType')
+$('type').onchange=()=>document.querySelector('.track .node b').textContent=v('type')
+sku()
+}
+
+function readRequest(){if(viewing)return false;
+if(current!==1)return true
+const rep=sales.indexOf(v('rep'))
+if($('rep').selectedOptions.length!==1||rep<0||rep>=activeCount||salesASM[rep]!==v('asm')){alert('กรุณาเลือก ASM และ CD / Sales ในสังกัด');$(v('asm')===all?'asm':'rep').focus();return false}
+if(!shopsByCD[rep].includes(v('customer'))){alert('กรุณาเลือกร้านค้าในสังกัด CD ที่เลือก');$('customer').focus();return false}
+if(!v('due')||v('due')<todayISO()){alert('กรุณาระบุวันที่ต้องการรับสินค้าตั้งแต่วันนี้เป็นต้นไป');$('due').focus();return false}
+Object.assign(form,{address:defaultAddress(rep,v('customer')),requestType:v('type'),cd:codes[rep],rsm:salesRSM[rep],asm:v('asm'),type:v('itemType'),customer:v('customer'),due:v('due'),remark:v('remark'),r:rep});return syncQty()}
+function edit(i){if(records[i].state!=='Draft')return;viewing=false;form={...records[i]};basket={...(form.requested||form.items)};go(1)}
+function removeDraft(i){if(records[i].state=='Draft'&&confirm('Delete '+records[i].id+'?')){if(form.id==records[i].id){form={};basket={}}records.splice(i,1);persist();go(current)}}
+let quantities={}
+function reopenEmail(){scMail.show(form)} function scReview(){return current===1&&viewing==='review'&&form.state==='Waiting SC'}
+function scBalance(){return allocated()-used(form.id)-amount(basket)}
+function scSummary(){
+ const left=scBalance()
+ return '<p>Saved value <b>'+baht(form.value)+'</b></p><p class="'+(left<0?'bad':'good')+'">ASM balance after changes: '+baht(left)+'</p>'
+}
+function resetSC(){basket={...(form.requested||form.items)};sku()}
+function scActions(){
+ return '<div class="actions"><span role="status" id="scNotice"></span>'+btn('Reset changes','resetSC()','black')+btn('Save changes','decide(null)')+'</div>'
+}
+function sku(){quantities={...basket};let opts=n=>[all,...new Set(products.filter((x,i)=>itemGroup(i)===form.type).map(x=>x[n]))]
+$('selection').innerHTML='<div class="filters">'+select('Category','cat',opts(4))+select('Brand','brand',opts(2))+btn('Search','findProducts()')+btn('Add Selected','addSelected()')+'</div><div class="split"><div><input class="search" id="query" placeholder="Enter SKU code or product name" oninput="findProducts()"><div id="products"></div></div><div class="basket"><h3>REQUEST BASKET</h3><div id="cart"></div></div></div><div class="actions">'+btn('Clear','fresh()','black')+btn('Save Draft','commit(true)')+'</div>'
+if(scReview()){
+ $('selection').querySelector('.actions').outerHTML=scActions()
+ if(!form.items)$('selection').insertAdjacentHTML('afterbegin','<p class="wait">ไม่มีรายละเอียด SKU เดิม • '+esc(details(form))+' • '+baht(form.value)+' — กรอกสินค้าทั้งหมดหากต้องการเปลี่ยนรายการ</p>')
+}
+$('itemType').onchange=()=>{if(!units(basket)||confirm('Clear basket and switch item type?')){basket={};form.type=v('itemType');sku()}else $('itemType').value=form.type};$('cat').onchange=$('brand').onchange=findProducts;findProducts();cart()}
+function findProducts(){visible=products.map((_,i)=>i).filter(i=>{let x=products[i];return itemGroup(i)===form.type&&(v('cat')==all||x[4]==v('cat'))&&(v('brand')==all||x[2]==v('brand'))&&x.join(' ').toLowerCase().includes(v('query').toLowerCase())})
+$('products').innerHTML=table(['✓','SKU','Product Name','Brand','฿ / PCS','PCS / CS','Available','Qty (PCS)','Add'],visible.map(i=>{let x=products[i];return ['<input type="checkbox" id="c'+i+'" '+(quantities[i]?'checked':'')+' onchange="quantities['+i+']=this.checked?(quantities['+i+']||1):0;this.closest(\'tr\').querySelector(\'.qty\').value=quantities['+i+'];syncQty()">',x[0],x[1],x[2],baht(x[3]),pack[i],i==3?'<b class="wait">Limited</b>':'<b class="good">Yes</b>','<input class="qty" type="number" min="0" max="99999" id="q'+i+'" value="'+(quantities[i]||0)+'" oninput="quantities['+i+']=+this.value;document.getElementById(\'c'+i+'\').checked=+this.value>0;if(this.validity.valid)syncQty()">',btn('＋','add('+i+')','link')]}))}
+function add(i){let q=+$('q'+i).value;if(!Number.isInteger(q)||q<0||q>99999)return alert('Enter a whole number from 0 to 99999.');if(!q&&!basket[i])q=1;if(q)basket[i]=q;else delete basket[i];quantities[i]=q;$('q'+i).value=q;$('c'+i).checked=!!q;cart()}
+function addSelected(){let ids=visible.filter(i=>$('c'+i).checked);if(!ids.length)return alert('Select a product first.');ids.forEach(add)}
+function drop(i){delete basket[i];delete quantities[i];findProducts();cart()}
+function cart(){
+ if($('scNotice'))$('scNotice').textContent=''
+ $('cart').innerHTML='<small>ปัดขึ้นเต็มลังต่อ SKU • คิดราคาตามจำนวนจัดส่ง</small>'+table(['Product','PCS → CS','Value',''],Object.entries(basket).map(([k,q])=>[products[k][1],q+' → '+cases(k,q)+' CS<br><small>'+shipped(k,q)+' PCS</small>',baht(products[k][3]*shipped(k,q)),btn('×','drop('+k+')','link')]))+'<p>Requested · '+units(basket)+' PCS</p><p>Delivery · <b>'+caseCount(basket)+' CS / '+units(fullCases(basket))+' PCS</b></p><p class="row">Total Request <b class="right">'+baht(amount(basket))+'</b></p>'+(scReview()?scSummary():btn('Continue','checkCart()'))
+}
+function checkCart(){if(!readRequest())return;if(!allocated()){$('asm').focus();return alert('กรุณาเลือก ASM เพื่อตรวจสอบงบประมาณ')}if(!units(basket))return alert('Add products to the basket.');go(3)}
+function metrics(a){return '<div class="metrics">'+a.map(([k,v])=>'<div>'+k+'<strong>'+v+'</strong></div>').join('')+'</div>'}
+function lines(o,t,requested=form.requested){return table(['SKU','Product Name','Item Type','Requested PCS','PCS / CS','CS','Delivery PCS','฿ / PCS','Value'],Object.entries(o).map(([k,q])=>[products[k][0],products[k][1],t,requested?.[k]??q,pack[k],q%pack[k]?'–':q/pack[k],q,baht(products[k][3]),baht(products[k][3]*q)]))}
+const asmBudgets=Object.fromEntries(asmNames.map(name=>[name,50000]))
+const asmOf=x=>asmNames.includes(x.asm)?x.asm:'Unassigned'
+const allocated=()=>asmBudgets[form.asm]||0
+const periodKey=()=> (form.day||todayISO()).slice(0,7)
+const used=(exclude=null)=>sum([...oct,...records].filter(x=>x.id!==exclude&&x.asm===form.asm&&x.day.startsWith(periodKey())&&!['Reject','Draft'].includes(x.state)),x=>x.value)
+function budget(){let n=amount(basket),u=used(),left=allocated()-u-n;$('content').innerHTML='<h3>Budget Summary Before Submit • '+esc(form.asm)+' • '+periodKey()+'</h3>'+metrics([['ASM BUDGET',baht(allocated())],['USED BUDGET',baht(u)],['THIS REQUEST',baht(n)],['REMAINING AFTER',baht(left)],['UTILIZATION',((n+u)*100/allocated()).toFixed(1)+'%']])+'<h3>Request Detail</h3><p>'+esc(form.customer)+' • '+requestType(form)+' • '+esc(sales[form.r])+' • '+date(form.due)+'</p><p>'+esc(form.address)+'</p>'+windowLabel()+lines(fullCases(basket),form.type,basket)+'<div class="control"><b>BUDGET CONTROL</b><h3>'+(left<0?'<span class="bad">✕ OVER AVAILABLE BUDGET</span>':'<span class="good">✓ WITHIN AVAILABLE BUDGET</span>')+'</h3>Requests over the available budget are blocked.</div><div class="actions">'+btn('Back','go(1)','black')+btn('Save Draft','commit(true)','black')+'<button onclick="commit(false)" '+(left<0||!accepting()?'disabled':'')+'>Submit for Approval</button></div>'}
+function commit(draft){if(!readRequest())return;if(!units(basket))return alert('กรุณาระบุจำนวนสินค้าอย่างน้อย 1 ชิ้นก่อนบันทึก');
+if(form.id&&!records.some(x=>x.id===form.id&&x.state==='Draft'))return alert('Draft changed in another tab. Please reopen Request Status.')
+if(!draft&&(!accepting()||form.due<todayISO()))return alert('อยู่นอกรอบรับคำขอหรือวันที่รับสินค้าไม่ถูกต้อง')
+if(!draft&&(!allocated()||used()+amount(basket)>allocated()))return alert('กรุณาตรวจสอบงบ ASM อีกครั้ง');let id=form.id||((form.type==='Sampling'?'SR':form.type==='Brochure'?'BR':'PR')+(1+Math.max(260152,...records.map(x=>+x.id.slice(2)))))
+let previous=records;records=records.filter(x=>x.id!=id);records.unshift({...form,id,requested:{...basket},items:fullCases(basket),value:amount(basket),state:draft?'Draft':waiting[0],day:form.day||todayISO(),newEntry:true});
+try{persist()}catch(e){records=previous;alert('Save failed. Please allow browser storage and retry.');return}
+form={};basket={};navigate(4)
+$('matches').insertAdjacentHTML('beforebegin','<p role="status" style="background:#e6f6eb;padding:12px" class="good"><b>✓ '+(draft?'บันทึกแบบร่างแล้ว':'ส่งคำขอแล้ว')+' • '+id+'</b>　'+esc(records[0].customer)+'</p>')
+}
+function view(i,mode='view'){
+ backFilters=current===4?Object.fromEntries(['year','rsm','asm','team','type','state','period','query'].map(id=>[id,$(id).value])):null
+ viewing=mode;form={...records[i]};basket={...(form.requested||form.items)};go(1)
+}
+function backToList(){
+ if(!backFilters)return go(6)
+ go(4);$('rsm').value=backFilters.rsm;$('rsm').onchange();$('asm').value=backFilters.asm;filterSales();for(const [key,value] of Object.entries(backFilters))$(key).value=value
+ searchStatus()
+}
+function review(i){
+ if(records[i].state.startsWith('Waiting'))view(i,'review')
+}
+function decide(yes){
+ if(viewing!=='review'||current!==1)return
+ const x=records.find(r=>r.id===form.id)
+ if(!x||x.state!==form.state||!x.state.startsWith('Waiting')){
+  alert('สถานะคำขอเปลี่ยนแล้ว กรุณาตรวจสอบอีกครั้ง')
+  return backToList()
+ }
+ if(yes===null&&!scReview())return
+ const previous={...x}
+ if(scReview()&&yes!==false){
+  if(JSON.stringify(form.items)!==JSON.stringify(x.items)||form.value!==x.value){
+   alert('รายการถูกแก้ไขแล้ว กรุณาเปิด Review ใหม่');return backToList()
+  }
+  if(!syncQty())return
+  if(!units(basket))return alert('กรุณาเลือกสินค้าอย่างน้อย 1 ชิ้น')
+  if(units(basket)){
+   if(scBalance()<0)return alert('ยอดที่แก้ไขเกินงบ ASM')
+   x.requested={...basket};x.items=fullCases(basket);x.value=amount(basket)
+  }
+ }
+ if(yes===false)x.rejectedAt=x.state
+ if(scReview()&&yes)x.sentAt=new Date().toISOString()
+ const stage=waiting.indexOf(x.state)
+ if(stage<0)return
+ if(yes!==null)x.state=yes?(waiting[stage+1]||'Complete'):'Reject'
+ try{persist()}catch(e){records[records.indexOf(x)]=previous;alert('บันทึกไม่สำเร็จ กรุณาลองอีกครั้ง');return}
+ if(yes===null){
+  form={...x};sku();$('scNotice').textContent='บันทึกแล้ว • Waiting SC';return
+ }
+ backToList()
+ if(x.sentAt)scMail.show(x)
+ $('content').insertAdjacentHTML('afterbegin','<p role="status" class="basket">'+esc(x.id)+' • '+state(x.state)+'</p>')
+}
+function progress(x){
+ const rejected=x.state==='Reject'
+ const roles=x.rejectedAt==='Waiting ASM'?['ASM',...approvers]:approvers
+ const labels=[requestType(x),...roles,'Complete']
+ const sequence=['Draft',...roles.map(role=>'Waiting '+role),'Complete']
+ let index=sequence.indexOf(rejected?x.rejectedAt:x.state)
+ if(rejected){
+  if(index<0)index=labels.length-1
+  labels[index]=x.rejectedAt?labels[index]+' · Reject':'Reject'
+  labels.length=index+1
+ }
+ return '<div class="track" aria-label="Request progress">'+labels.map((label,i)=>{
+ const cls=i>index?'later':i!==index?'':rejected?'rejected':x.state==='Complete'?'':'now'
+ return '<span class="node '+cls+'"><i>'+(i===0?'•':label==='Complete'?'✓':i)+'</i><b>'+esc(label)+'</b></span>'
+ }).join('')+'</div>'
+}
+function periodFilters(){
+ const years=[...new Set([String(new Date().getFullYear()),...records.map(x=>x.day.slice(0,4))])].sort().reverse()
+ const names=Array.from({length:12},(_,i)=>new Date(2026,i,1).toLocaleString('en-US',{month:'long'}))
+ return '<div class="row" role="group" aria-label="Period"><b>Period</b>'+select('Year','year',[all,...years],String(new Date().getFullYear()))+select('Month','period',[all,...names])+'</div>'
+}
+function statusPage(){renderStatus()}
+function searchStatus(){$('content').querySelector('[role=status]')?.remove();const pool=records.filter(x=>inScope(x)&&(v('team')==all||sales[x.r]==v('team'))&&(v('type')==all||requestType(x)==v('type'))&&(v('year')===all||x.day.slice(0,4)===v('year'))&&(v('period')===all||+x.day.slice(5,7)===$('period').selectedIndex)&&[x.id,x.customer,sales[x.r],x.remark,...Object.keys(x.items||{}).map(k=>products[k].join(' '))].join(' ').toLowerCase().includes(v('query').toLowerCase()));shown=pool.filter(x=>v('state')===all||x.state===v('state'));$('count').textContent=shown.length;$('matches').innerHTML=list(shown,2)}
+function csv(a){let link=document.createElement('a');link.href=URL.createObjectURL(new Blob(['\ufeff'+a.map(r=>r.map(c=>'"'+String(c??'').replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\r\n')],{type:'text/csv'}));link.download=titles[current]+'.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)}
+function exportList(detail){csv([['Request','CD / Sales','RSM','ASM','Customer','Request Type','Item Type','Status','Date','Request THB','Detail',...(detail?['Required','Address','Remark','SKU','Product','Requested PCS','PCS / CS','CS','Delivery PCS','Unit Price','Line THB']:[])],...shown.flatMap(x=>{let a=[x.id,codes[x.r],x.rsm,x.asm,x.customer,requestType(x),x.type,x.state,x.day,x.value,details(x)];return !detail?[a]:!x.items?[[...a,x.due,x.address,x.remark]]:Object.entries(x.items).map(([k,q])=>[...a,x.due,x.address,x.remark,...products[k].slice(0,2),x.requested?.[k]??q,pack[k],q%pack[k]?"":q/pack[k],q,products[k][3],q*products[k][3]])})])}
+const oct=[]
+;[[15200,19,14,2,1],[12900,16,12,1,1],[10800,13,9,2,2],[16100,22,16,2,2],[15000,21,14,1,2],[14200,20,14,2,2],[12200,17,13,2,2]].forEach(([amount,n,s,p,rj],r)=>{let avg=Math.floor(amount/(n-rj));for(let j=0;j<n;j++)oct.push({id:(j<s?'SR':'PR')+'26'+String(oct.length+1).padStart(4,'0'),type:types[j<s?0:1+j%2],r,...demoAssignment(r),customer:shopsByCD[sampleIds[r]][j%5],day:'2026-10-'+String(j+1).padStart(2,'0'),state:j<p?waiting[j%waiting.length]:j>=n-rj?'Reject':'Complete',value:j?avg:amount-avg*(n-rj-1),detail:'Historical request'})})
+let reportYear='2026'
+function summary(){let drill=current==6;const years=[...new Set([...oct,...records].map(x=>x.day.slice(0,4)))].sort().reverse();$('content').innerHTML='<div class="filters">'+select('Year','year',years,reportYear)+select('Month','month',months,month)+hierarchy(reportManagers)+select('Request Type','kind',[all,...requestTypes],kind)+(drill?select('Status','state',[all,...states]):'')+btn('Search','reportRows()')+btn('Export','csv(report)')+'</div><div id="report"></div>';cascade(reportRows);$('year').onchange=$('month').onchange=$('kind').onchange=reportRows;reportRows()}
+function stats(a,limit,isSales=false){let n=a.length,u=sum(a.filter(x=>!['Reject','Draft'].includes(x.state)),x=>x.value),counts=reportTypes.map(type=>a.filter(x=>x.type===type).length),p=a.filter(x=>x.state.startsWith('Waiting')).length,c=a.filter(x=>x.state=='Complete').length,r=a.filter(x=>x.state=='Reject').length;let rate=reportYear==='2026'&&month=='October'&&v('rsm')===all&&v('asm')===all&&kind==all&&(current==5||v('state')==all)?({128:91,48:92,43:90,37:89,19:95,16:94,13:85})[n]:null;return [!isSales?baht(limit):'',baht(u),limit?(u*100/limit).toFixed(1)+'%':'',n,...counts,p,rate?rate+'%':c+r?Math.round(100*c/(c+r))+'%':'–']}
+let pool=[],reportASMs=[],reportTypes=types
+function reportRows(){reportYear=v('year');month=v('month');kind=v('kind');let drill=current==6;reportManagers={rsm:v('rsm'),asm:v('asm')}
+
+const source=[...oct,...records].filter(x=>x.day.slice(0,4)===reportYear&&+x.day.slice(5,7)===months.indexOf(month)+10&&inScope(x))
+const included=[...new Set(source.map(asmOf))]
+if(v('asm')!==all&&!included.includes(v('asm')))included.push(v('asm'))
+reportASMs=included;pool=source.filter(x=>(kind==all||requestType(x)==kind)&&(!drill||v('state')==all||x.state==v('state')))
+reportTypes=pool.some(x=>x.type==='Premium')?[...types,'Premium']:types
+let head=[drill?'ASM / CD / Sales':'ASM','ASM Budget','Used','ASM Used %','Requests',...reportTypes,'Pending','Approval Rate'],rows=[],bars='',overall=stats(pool,sum(included,t=>(asmBudgets[t]||0)));report=[head]
+included.forEach((t,i)=>{let a=pool.filter(x=>asmOf(x)===t),data=stats(a,(asmBudgets[t]||0));report.push([t,...data]);rows.push([drill?btn((expanded.has(i)?'▼　':'▶　')+t,'toggleTeam('+i+')','link'):t,...data,btn('View',drill?'toggleTeam('+i+')':'openTeam('+i+')','link')]);const pct=parseFloat(data[2])||0
+bars+='<div class="usage '+(pct>100?'over':pct>=80?'high':'')+'"><span>'+esc(t)+'</span><span class="bar"><span style="width:'+Math.min(pct,100)+'%"></span></span><strong>'+data[2]+'</strong></div>'
+if(drill&&expanded.has(i))reps.forEach((name,r)=>{if(a.some(x=>x.r===r)){let line=stats(a.filter(x=>x.r==r),(asmBudgets[t]||0),true);report.push([sales[r],...line]);rows.push(['　　'+esc(sales[r]),...line,btn('Detail','repDetail('+r+','+i+')','link')])}})})
+$('report').innerHTML=(drill?'<h3>'+([v('rsm'),v('asm')].filter(n=>n!==all).join(' → ')||'All ASM')+'　 →　 CD / Sales　 →　 Request Detail</h3>':metrics([['TOTAL BUDGET',overall[0]],['USED',overall[1]],['REQUESTS',overall[3]],['APPROVAL RATE',overall.at(-1)],['PENDING',overall.at(-2)]])+'<h3>Summary by ASM</h3>')+table([...head,'Action'],rows)+(drill?'<div id="repDetails"></div>':'<h3>Budget Utilization</h3>'+bars)+'<small>'+(month=='October'?'October demo history • Published approval rates from the slide deck where available':month+' request data')+' • Calculated approval rate = Complete / (Complete + Reject)</small>'}
+function toggleTeam(i){if(expanded.has(i))expanded.delete(i);else expanded.add(i);reportRows()}
+function openTeam(i){expanded=new Set([i]);go(6)}
+function repDetail(r,i){shown=pool.filter(x=>x.r==r&&asmOf(x)===reportASMs[i]);$('repDetails').innerHTML='<h3>'+reportASMs[i]+' • '+esc(sales[r])+' • Request Status</h3>'+btn('Export Detail','exportList(true)')+(month!='October'?list(shown,2):table(['Request Number','Customer','Request Type','Status','Request Date','Value'],shown.map(x=>[x.id,x.customer,requestType(x),state(x.state),date(x.day),baht(x.value)])));$('repDetails').scrollIntoView({behavior:'smooth'})}
+go(4)
+</script></html>
+
+
+
+
+
+
+
+
+
+
+
+
