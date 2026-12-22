@@ -298,3 +298,33 @@ nav .pilotLabel{display:block;text-align:left;line-height:1.35}nav .pilotLabel>s
   table thead tr th:first-child {border-start-start-radius: 10px}
   table thead tr th:last-child {border-start-end-radius: 10px}
 }
+/* Sampling workspace */
+@media screen {
+  :root {--orange:#c84c09;--ink:#202e44;--line:#e3e8ef}
+  body {background:#f4f6f9}
+  aside {background:white;border-color:var(--line)}
+  .identity i {background:#34455e}
+  nav {padding:0 10px}
+  nav button,aside a,aside>button {color:#48576c}
+  nav button {border-radius:10px;margin-bottom:4px;padding-inline:12px}
+  nav button:hover,aside a:hover,aside>button:hover {background:#f5f7fa;color:#23354c}
+  nav button.on {color:#aa4009;background:#fff0e3;box-shadow:inset 3px 0 #f47826}
+  nav .pilotLabel>span {opacity:.78}
+  .heading,.sheet,.filters,.scroll {box-shadow:0 4px 14px #27395706,0 1px 2px #27395705}
+  .heading {background:linear-gradient(105deg,#fff5eb,white 55%)}
+  .heading:before {display:none}
+  .emblem {background:linear-gradient(140deg,#ff923f,#eb5509);color:white;border:none;box-shadow:0 4px 10px #ff781933}
+  button,input,select,textarea,.lookup {border-radius:9px}
+  input:enabled,select:enabled,textarea:enabled {background-color:white}
+  input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible,.lookup:focus-within {outline:3px solid #ff842424;border-color:#ee8a46}
+  .lookup input:focus {outline:none}
+  #count {background:#ffeddc;color:#a84109}
+  table thead tr th,.budgetCatalog thead tr th {
+    background:linear-gradient(180deg,#ffebd7,#ffe1c2);
+    color:#673311;
+    box-shadow:inset 0 -1px #ffc28a;
+  }
+  tbody tr:nth-child(even):not([class]) {background-color:#fafbfd}
+  tbody tr:hover,tbody tr:nth-child(even):not([class]):hover {background-color:#fff7ee}
+  .masterActions button:first-child {color:#445978}
+}
