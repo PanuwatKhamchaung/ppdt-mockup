@@ -280,7 +280,7 @@ function openMaster(k=-1,remove=false){
  }).join('')
  const warning=i===1?'ASM นี้จะไม่มีงบสำหรับส่งคำขอใหม่ในเดือนที่เลือก':i===5?'วันที่นอกรอบที่เหลือจะบันทึกได้เฉพาะ Draft':'รายการนี้จะไม่ปรากฏให้เลือกในคำขอใหม่'
  pop.oncancel=null
- pop.innerHTML='<form id="masterForm"><h2>'+action+' '+masterNames[i]+'</h2>'+(remove?'<p>'+displayRow(i,row).map(esc).join(' · ')+'</p><p>'+warning+'</p>':'<div class="masterInputs">'+inputs+'</div>')+'<p class="bad" role="alert" id="masterError"></p><div class="actions"><button type="button" class="secondary" onclick="pop.close()">Cancel</button><button type="submit" class="'+(remove?'danger':'')+'">'+(remove?'Confirm delete':'Save')+'</button></div></form>'
+ pop.innerHTML='<form id="masterForm"><h2>'+action+' '+masterNames[i]+'</h2>'+(remove?'<p>'+displayRow(i,row).map(esc).join(' · ')+'</p><p>'+warning+'</p>':'<div class="masterInputs">'+inputs+'</div>')+'<p class="bad" role="alert" id="masterError"></p><div class="actions"><button type="button" class="secondary" onclick="pop.close()">Cancel</button><button type="submit" class="'+(remove?'danger':'')+'">'+(remove?'Confirm delete':i===1&&k<0?'Add Budget':'Save')+'</button></div></form>'
  if(i===1&&!remove)budgetFormHierarchy(row[2])
  $('masterError').hidden=true
  $('masterForm').onsubmit=e=>{e.preventDefault();$('masterError').hidden=false;saveMaster(k,remove)}
