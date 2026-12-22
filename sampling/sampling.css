@@ -283,3 +283,20 @@ nav .pilotLabel{display:block;text-align:left;line-height:1.35}nav .pilotLabel>s
 }
 @media(max-width:800px){.addressTools label:last-of-type{grid-column:auto}}
 .masterInputs:has(#formAsm) label:nth-last-child(-n+2){grid-column:1/-1}
+
+/* Shared table headings */
+@media screen {
+  table thead tr {
+    background: linear-gradient(105deg, #443e80, #6053a3 55%, #485993);
+  }
+  table thead tr th, .budgetCatalog thead tr th {
+    background: transparent;
+    color: #fff;
+    border-block: 0;
+    letter-spacing: .015em;
+    line-height: 1.45;
+    box-shadow: inset 1px 0 rgb(255 255 255 / 13%);
+  }
+  table thead tr th:first-child {box-shadow: none; border-start-start-radius: 9px}
+  table thead tr th:last-child {border-start-end-radius: 9px}
+}
