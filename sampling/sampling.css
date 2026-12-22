@@ -287,7 +287,7 @@ nav .pilotLabel{display:block;text-align:left;line-height:1.35}nav .pilotLabel>s
 /* Shared table headings */
 @media screen {
   table thead tr {
-    background: linear-gradient(105deg, #443e80, #6053a3 55%, #485993);
+    background: linear-gradient(105deg, #ac3909, #c44b08 55%, #b43c0b);
   }
   table thead tr th, .budgetCatalog thead tr th {
     background: transparent;
