@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>UFS Daily | Sample & Premium Request</title>
-<link rel="stylesheet" href="sampling.css">
+<link rel="stylesheet" href="sampling.css?v=org-3">
 <header><button class="secondary" aria-label="Toggle menu" onclick="document.body.classList.toggle('closed')"><svg viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>UFS Daily / <b id="titleText"></b><small>DEMO · SAMPLE DATA</small></header>
 <aside><div class="brand"><strong>U</strong>Unilever<br>Food<br>Solutions</div><div class="identity"><i>DU</i><div><b>Demo User</b><small>Demo · Local data only</small></div></div>
 <div class="lookup"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><input type="search" id="menuQuery" placeholder="Search menu" aria-label="Search menu"></div>
@@ -203,8 +203,8 @@ function logout(){pop.innerHTML='<h2>UFS Daily</h2><p>Demo session ended.</p>'+b
 function fresh(p=1){if(p===1&&!accepting()){refreshPeriod();return alert('อยู่นอกช่วง Request Period ไม่สามารถสร้างคำขอใหม่ได้')}viewing=false;form={};basket={};go(p)}
 function state(s){return '<b class="'+(s=='Complete'?'good':s=='Reject'?'bad':s=='Draft'?'draft':'wait')+'">'+s+'</b>'}
 function details(x){return x.items?Object.keys(x.items).length+' SKUs • '+units(x.items)+' units':x.detail}
-function list(a,mode){let h=mode==0?['Seq','Request No.','Type','Status','Budget','Action']:['Seq','Action','Request Number',...(mode==1?['Request Type']:['ASM','CD / Sales • Customer']),mode==1?'Customer':'Request Type','Status',...(mode==1?['Request Value','Request Date']:['Request Detail','Request Date','Value'])]
-return table(h,a.map((x,i)=>{let j=records.indexOf(x),act=x.state=='Draft'?btn('View','view('+j+')','link')+btn('Edit','edit('+j+')','link')+(mode?btn('Delete','removeDraft('+j+')','link'):''):btn('View','view('+j+')','link');if(x.state.startsWith('Waiting'))act+=btn('Review','review('+j+')','link');return mode==0?[i+1,x.id,requestType(x),state(x.state),baht(x.value),act]:[i+1,act,x.id,...(mode==1?[]:[esc(x.asm&&x.asm!==all?x.asm:'–')]),mode==1?requestType(x):esc(sales[x.r])+'<br><small>'+esc(x.customer)+'</small>',mode==1?esc(x.customer):requestType(x),state(x.state),mode==1?baht(x.value):details(x),date(x.day),...(mode==2?[baht(x.value)]:[])]}))}
+function list(a,mode){let h=mode==0?['Seq','Request No.','Type','Status','Budget','Action']:['Seq','Action','Request Number',...(mode==1?['Request Type']:['GSM','RSM','ASM','CD / Sales • Customer']),mode==1?'Customer':'Request Type','Status',...(mode==1?['Request Value','Request Date']:['Request Detail','Request Date','Value'])]
+return table(h,a.map((x,i)=>{let j=records.indexOf(x),act=x.state=='Draft'?btn('View','view('+j+')','link')+btn('Edit','edit('+j+')','link')+(mode?btn('Delete','removeDraft('+j+')','link'):''):btn('View','view('+j+')','link');if(x.state.startsWith('Waiting'))act+=btn('Review','review('+j+')','link');return mode==0?[i+1,x.id,requestType(x),state(x.state),baht(x.value),act]:[i+1,act,x.id,...(mode==1?[]:[esc(budgetGsmOf(x.rsm)),esc(x.rsm),esc(x.asm&&x.asm!==all?x.asm:'–')]),mode==1?requestType(x):esc(sales[x.r])+'<br><small>'+esc(x.customer)+'</small>',mode==1?esc(x.customer):requestType(x),state(x.state),mode==1?baht(x.value):details(x),date(x.day),...(mode==2?[baht(x.value)]:[])]}))}
 function drafts(){navigate(4);$('state').value='Draft';searchStatus()}
 function home(){$('content').innerHTML='<div class="home"><div class="hero"><b>UFS DAILY</b><h1>SAMPLE &amp; PREMIUM<br>REQUEST PORTAL</h1><p>Create a sample or premium request, check your budget and track approvals.</p><div class="row">'+btn('New Request','fresh()').replace('<button ',accepting()?'<button ':'<button disabled ')+btn('View Status','navigate(4)','black')+btn('My Drafts','drafts()','link')+'</div></div><div class="panel"><h3>SAMPLE &amp; PREMIUM STATUS</h3>'+list(records.slice(0,5),0)+'</div></div>'}
 function cleanSampleRecords(){
@@ -214,10 +214,12 @@ function cleanSampleRecords(){
 }
 cleanSampleRecords()
 let reportManagers={}
-function hierarchy({rsm=all,asm=all}={}){
- if(viewing&&form.r>=activeCount)return select('RSM','rsm',[rsm])+select('ASM','asm',[asm])
- const names=managers[rsm]||asmNames
- return select('RSM','rsm',[all,...Object.keys(managers)],rsm)+select('ASM','asm',[all,...names,],asm)
+const regionsFor=g=>Object.keys(managers).filter(r=>g===all||budgetGsmOf(r)===g)
+const teamsFor=(g,r)=>regionsFor(g).filter(name=>r===all||name===r).flatMap(name=>managers[name])
+function hierarchy({gsm=all,rsm=all,asm=all}={}){
+ if(rsm!==all)gsm=budgetGsmOf(rsm)
+ if(viewing&&form.r>=activeCount)return select('GSM','gsm',[gsm])+select('RSM','rsm',[rsm])+select('ASM','asm',[asm])
+ return select('GSM','gsm',[all,...new Set(Object.keys(managers).map(budgetGsmOf))],gsm)+select('RSM','rsm',[all,...regionsFor(gsm)],rsm)+select('ASM','asm',[all,...teamsFor(gsm,rsm)],asm)
 }
 const shopsByCD=codes.map((code,r)=>{
  const shops=customers.filter((_,i)=>sampleIds[i%7]===r)
@@ -242,7 +244,7 @@ function filterSales(initial=false){
  const field=$('rep')||$('team')
  if(!field||viewing)return
  const request=field.id==='rep',manager=v('asm'),region=v('rsm')
- const groups=region===all?Object.values(organization):[organization[region]]
+ const groups=region===all?regionsFor(v('gsm')).map(r=>organization[r]):[organization[region]]
  const choices=groups.flatMap(group=>Object.entries(group||{}).filter(([asm])=>manager===all||asm===manager).flatMap(([,list])=>list.split('|')))
  const locked=request&&manager===all
  const caption=request?(locked?'Select ASM first':'Select 1 CD / Sales'):manager===all?all:'All ('+choices.length+') • '+manager
@@ -255,16 +257,36 @@ function filterSales(initial=false){
  if(request){field.onchange=()=>{updateCustomer();showAddress()};updateCustomer(initial);showAddress()}
 }
 function cascade(refresh){
+ const reset=(id,values,selected=all)=>{
+  $(id).replaceChildren(...[all,...values].map(name=>new Option(name,name)))
+  $(id).value=selected
+ }
  filterSales(true)
+ $('gsm').onchange=()=>{
+  reset('rsm',regionsFor(v('gsm')))
+  $('rsm').onchange()
+ }
  $('rsm').onchange=()=>{
-  const names=managers[v('rsm')]||asmNames
-  $('asm').replaceChildren(...[all,...names].map(name=>new Option(name,name)))
+  if(current===1&&v('rsm')!==all){
+   const r=v('rsm')
+   $('gsm').value=budgetGsmOf(r)
+   reset('rsm',regionsFor(v('gsm')),r)
+  }
+  reset('asm',teamsFor(v('gsm'),v('rsm')))
   filterSales();refresh?.()
  }
- $('asm').onchange=()=>{if(current===1&&v('asm')!==all){$('rsm').value=salesRSM[salesASM.indexOf(v('asm'))]}filterSales();refresh?.()}
+ $('asm').onchange=()=>{
+  if(current===1&&v('asm')!==all){
+   const team=v('asm'),r=budgetRegion(team)
+   $('gsm').value=budgetGsmOf(r)
+   reset('rsm',regionsFor(v('gsm')),r)
+   reset('asm',teamsFor(v('gsm'),r),team)
+  }
+  filterSales();refresh?.()
+ }
 }
 function inScope(x){
- return (v('rsm')===all||x.rsm===v('rsm'))&&(v('asm')===all||x.asm===v('asm'))
+ return (v('gsm')===all||budgetGsmOf(x.rsm)===v('gsm'))&&(v('rsm')===all||x.rsm===v('rsm'))&&(v('asm')===all||x.asm===v('asm'))
 }
 const year=()=>select('Year','year',[(form.day||todayISO()).slice(0,4)])
 function draftLines(o,t){
@@ -274,7 +296,7 @@ function draftLines(o,t){
 }
 function info(){
  $('pageTools').innerHTML=btn('พิมพ์ใบขอเบิกสินค้า','requisitionPreview()')+btn('Download ใบขอเบิกสินค้า','downloadRequisition(this)','secondary')
-if(!viewing&&form.r>=activeCount){form.asm=all;form.rsm=all}
+if(!viewing&&form.r>=activeCount){form.asm=all;form.rsm=all;form.gsm=all}
 if(!viewing&&form.r!=null&&form.r<activeCount&&form.asm!==salesASM[form.r]){
  form.asm=salesASM[form.r]
  if(!managers[form.rsm]?.includes(form.asm))form.rsm=all
@@ -323,7 +345,7 @@ if(!shopsByCD[rep].includes(v('customer'))){alert('กรุณาเลือ�
 if(!v('due')||v('due')<todayISO()){alert('กรุณาระบุวันที่ต้องการรับสินค้าตั้งแต่วันนี้เป็นต้นไป');$('due').focus();return false}
 if(!v('address')){$('address').focus();alert('กรุณาระบุที่อยู่จัดส่ง');return false}
 const originalAddress=defaultAddress(rep,v('customer'))
-Object.assign(form,{address:v('address'),originalAddress,addressChanged:v('address')!==originalAddress.trim(),requestType:v('type'),cd:codes[rep],rsm:salesRSM[rep],asm:v('asm'),type:v('itemType'),customer:v('customer'),due:v('due'),remark:v('remark'),r:rep});return syncQty()}
+Object.assign(form,{address:v('address'),originalAddress,addressChanged:v('address')!==originalAddress.trim(),gsm:v('gsm'),requestType:v('type'),cd:codes[rep],rsm:salesRSM[rep],asm:v('asm'),type:v('itemType'),customer:v('customer'),due:v('due'),remark:v('remark'),r:rep});return syncQty()}
 function edit(i){if(records[i].state!=='Draft')return;viewing=false;form={...records[i]};basket={...(form.requested||form.items)};go(1)}
 function removeDraft(i){if(records[i].state=='Draft'&&confirm('Delete '+records[i].id+'?')){if(form.id==records[i].id){form={};basket={}}records.splice(i,1);persist();go(current)}}
 let quantities={}
@@ -440,12 +462,12 @@ form={};basket={};navigate(4)
 $('matches').insertAdjacentHTML('beforebegin','<p role="status" style="background:#e6f6eb;padding:12px" class="good"><b>✓ '+(draft?'บันทึกแบบร่างแล้ว':'ส่งคำขอแล้ว')+' • '+id+'</b>　'+esc(records[0].customer)+'</p>')
 }
 function view(i,mode='view'){
- backFilters=current===4?Object.fromEntries(['year','rsm','asm','team','type','state','period','query'].map(id=>[id,$(id).value])):null
+ backFilters=current===4?Object.fromEntries(['year','gsm','rsm','asm','team','type','state','period','query'].map(id=>[id,$(id).value])):null
  viewing=mode;form={...records[i]};basket={...(form.stock?.confirmed?form.items:form.requested||form.items)};go(1)
 }
 function backToList(){
  if(!backFilters)return go(6)
- go(4);$('rsm').value=backFilters.rsm;$('rsm').onchange();$('asm').value=backFilters.asm;filterSales();for(const [key,value] of Object.entries(backFilters))$(key).value=value
+ go(4);$('gsm').value=backFilters.gsm;$('gsm').onchange();$('rsm').value=backFilters.rsm;$('rsm').onchange();$('asm').value=backFilters.asm;filterSales();for(const [key,value] of Object.entries(backFilters))$(key).value=value
  searchStatus()
 }
 function review(i){
@@ -575,14 +597,14 @@ function periodFilters(){
 function statusPage(){renderStatus()}
 function searchStatus(){$('content').querySelector('[role=status]')?.remove();const pool=records.filter(x=>inScope(x)&&(v('team')==all||sales[x.r]==v('team'))&&(v('type')==all||requestType(x)==v('type'))&&(v('year')===all||x.day.slice(0,4)===v('year'))&&(v('period')===all||+x.day.slice(5,7)===$('period').selectedIndex)&&[x.id,x.customer,sales[x.r],x.remark,...Object.keys(x.items||{}).map(k=>products[k].join(' '))].join(' ').toLowerCase().includes(v('query').toLowerCase()));shown=pool.filter(x=>v('state')===all||x.state===v('state'));$('count').textContent=shown.length;$('matches').innerHTML=list(shown,2)}
 function csv(a){let link=document.createElement('a');link.href=URL.createObjectURL(new Blob(['\ufeff'+a.map(r=>r.map(c=>'"'+String(c??'').replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\r\n')],{type:'text/csv'}));link.download=titles[current]+'.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)}
-function exportList(detail){csv([['Request','CD / Sales','RSM','ASM','Customer','Request Type','Item Type','Status','Date','Request THB','Detail',...(detail?['Required','Address','Remark','SKU','Product','Requested PCS','BE Confirmed PCS','PCS / CS','CS','Delivery PCS','Unit Price','Line THB']:[])],...shown.flatMap(x=>{let a=[x.id,codes[x.r],x.rsm,x.asm,x.customer,requestType(x),x.type,x.state,x.day,x.value,details(x)];return !detail?[a]:!x.items?[[...a,x.due,x.address,x.remark]]:Object.keys({...x.stock?.confirmed,...x.items}).map(k=>{const q=x.items[k]??0;return [...a,x.due,x.address,x.remark,...products[k].slice(0,2),x.requested?.[k]??q,x.stock?.confirmed?.[k]??'',pack[k],q%pack[k]?"":q/pack[k],q,db[3][k][8]??+products[k][3].toFixed(2),+((q*products[k][3]).toFixed(2))]})})])}
+function exportList(detail){csv([['Request','CD / Sales','GSM','RSM','ASM','Customer','Request Type','Item Type','Status','Date','Request THB','Detail',...(detail?['Required','Address','Remark','SKU','Product','Requested PCS','BE Confirmed PCS','PCS / CS','CS','Delivery PCS','Unit Price','Line THB']:[])],...shown.flatMap(x=>{let a=[x.id,codes[x.r],budgetGsmOf(x.rsm),x.rsm,x.asm,x.customer,requestType(x),x.type,x.state,x.day,x.value,details(x)];return !detail?[a]:!x.items?[[...a,x.due,x.address,x.remark]]:Object.keys({...x.stock?.confirmed,...x.items}).map(k=>{const q=x.items[k]??0;return [...a,x.due,x.address,x.remark,...products[k].slice(0,2),x.requested?.[k]??q,x.stock?.confirmed?.[k]??'',pack[k],q%pack[k]?"":q/pack[k],q,db[3][k][8]??+products[k][3].toFixed(2),+((q*products[k][3]).toFixed(2))]})})])}
 const oct=[]
 ;[[15200,19,14,2,1],[12900,16,12,1,1],[10800,13,9,2,2],[16100,22,16,2,2],[15000,21,14,1,2],[14200,20,14,2,2],[12200,17,13,2,2]].forEach(([amount,n,s,p,rj],r)=>{let avg=Math.floor(amount/(n-rj));for(let j=0;j<n;j++)oct.push({id:(j<s?'SR':'PR')+'26'+String(oct.length+1).padStart(4,'0'),type:types[j<s?0:1+j%2],r,...demoAssignment(r),customer:shopsByCD[sampleIds[r]][j%5],day:'2026-10-'+String(j+1).padStart(2,'0'),state:j<p?waiting[j%waiting.length]:j>=n-rj?'Reject':'Complete',value:j?avg:amount-avg*(n-rj-1),detail:'Historical request'})})
 let reportYear='2026'
 function summary(){let drill=current==6;const years=[...new Set([...budgetYears(),reportYear,...[...oct,...records].map(x=>x.day.slice(0,4))])].sort().reverse();$('content').innerHTML='<div class="filters">'+select('Year','year',years,reportYear)+select('Month','month',months,month)+hierarchy(reportManagers)+select('Request Type','kind',[all,...requestTypes],kind)+(drill?select('Status','state',[all,...states]):'')+btn('Search','reportRows()')+btn('Export','csv(report)')+'</div><div id="report"></div>';cascade(reportRows);$('year').onchange=$('month').onchange=$('kind').onchange=reportRows;reportRows()}
-function stats(a,limit,isSales=false){let n=a.length,u=sum(a.filter(x=>!['Reject','Draft'].includes(x.state)),x=>x.value),counts=reportTypes.map(type=>a.filter(x=>x.type===type).length),p=a.filter(x=>x.state.startsWith('Waiting')).length,c=a.filter(x=>x.state=='Complete').length,r=a.filter(x=>x.state=='Reject').length;let rate=reportYear==='2026'&&month=='October'&&v('rsm')===all&&v('asm')===all&&kind==all&&(current==5||v('state')==all)?({128:91,48:92,43:90,37:89,19:95,16:94,13:85})[n]:null;return [!isSales?baht(limit):'',baht(u),limit?(u*100/limit).toFixed(1)+'%':'',n,...counts,p,rate?rate+'%':c+r?Math.round(100*c/(c+r))+'%':'–']}
+function stats(a,limit,isSales=false){let n=a.length,u=sum(a.filter(x=>!['Reject','Draft'].includes(x.state)),x=>x.value),counts=reportTypes.map(type=>a.filter(x=>x.type===type).length),p=a.filter(x=>x.state.startsWith('Waiting')).length,c=a.filter(x=>x.state=='Complete').length,r=a.filter(x=>x.state=='Reject').length;let rate=reportYear==='2026'&&month=='October'&&v('gsm')===all&&v('rsm')===all&&v('asm')===all&&kind==all&&(current==5||v('state')==all)?({128:91,48:92,43:90,37:89,19:95,16:94,13:85})[n]:null;return [!isSales?baht(limit):'',baht(u),limit?(u*100/limit).toFixed(1)+'%':'',n,...counts,p,rate?rate+'%':c+r?Math.round(100*c/(c+r))+'%':'–']}
 let pool=[],reportASMs=[],reportTypes=types
-function reportRows(){reportYear=v('year');month=v('month');kind=v('kind');let drill=current==6;reportManagers={rsm:v('rsm'),asm:v('asm')}
+function reportRows(){reportYear=v('year');month=v('month');kind=v('kind');let drill=current==6;reportManagers={gsm:v('gsm'),rsm:v('rsm'),asm:v('asm')}
 
 const source=[...oct,...records].filter(x=>x.day.slice(0,4)===reportYear&&+x.day.slice(5,7)===months.indexOf(month)+1&&inScope(x))
 const period=budgetPeriodKey(reportYear,month)
@@ -590,11 +612,11 @@ pool=source.filter(x=>(kind==all||requestType(x)==kind)&&(!drill||v('state')==al
 const included=[...new Set(pool.map(asmOf))]
 reportASMs=included
 reportTypes=[...new Set([...types,...pool.map(x=>x.type)])]
-let head=[drill?'ASM / CD / Sales':'ASM','ASM Budget','Used','ASM Used %','Requests',...reportTypes,'Pending','Approval Rate'],rows=[],bars='',overall=stats(pool,sum(included,t=>monthlyBudget(t,period)));report=[head]
-included.forEach((t,i)=>{let a=pool.filter(x=>asmOf(x)===t),data=stats(a,monthlyBudget(t,period));report.push([t,...data]);rows.push([drill?btn((expanded.has(i)?'▼　':'▶　')+t,'toggleTeam('+i+')','link'):t,...data,btn('View',drill?'toggleTeam('+i+')':'openTeam('+i+')','link')]);const pct=parseFloat(data[2])||0
+let head=['GSM','RSM',drill?'ASM / CD / Sales':'ASM','ASM Budget','Used','ASM Used %','Requests',...reportTypes,'Pending','Approval Rate'],rows=[],bars='',overall=stats(pool,sum(included,t=>monthlyBudget(t,period)));report=[head]
+included.forEach((t,i)=>{let a=pool.filter(x=>asmOf(x)===t),data=stats(a,monthlyBudget(t,period));const rsm=a[0].rsm,g=budgetGsmOf(rsm);report.push([g,rsm,t,...data]);rows.push([esc(g),esc(rsm),drill?btn((expanded.has(i)?'▼　':'▶　')+t,'toggleTeam('+i+')','link'):t,...data,btn('View',drill?'toggleTeam('+i+')':'openTeam('+i+')','link')]);const pct=parseFloat(data[2])||0
 bars+='<div class="usage '+(pct>100?'over':pct>=80?'high':'')+'"><span>'+esc(t)+'</span><span class="bar"><span style="width:'+Math.min(pct,100)+'%"></span></span><strong>'+data[2]+'</strong></div>'
-if(drill&&expanded.has(i))reps.forEach((name,r)=>{if(a.some(x=>x.r===r)){let line=stats(a.filter(x=>x.r==r),monthlyBudget(t,period),true);report.push([sales[r],...line]);rows.push(['　　'+esc(sales[r]),...line,btn('Detail','repDetail('+r+','+i+')','link')])}})})
-$('report').innerHTML=(drill?'<h3>'+([v('rsm'),v('asm')].filter(n=>n!==all).join(' → ')||'All ASM')+'　 →　 CD / Sales　 →　 Request Detail</h3>':metrics([['TOTAL BUDGET',overall[0]],['USED',overall[1]],['REQUESTS',overall[3]],['APPROVAL RATE',overall.at(-1)],['PENDING',overall.at(-2)]])+'<h3>Summary by ASM</h3>')+table([...head,'Action'],rows)+(drill?'<div id="repDetails"></div>':'<h3>Budget Utilization</h3>'+bars)+'<small>'+(reportYear==='2026'&&month=='October'?'October demo history • Published approval rates from the slide deck where available':month+' request data')+' • Calculated approval rate = Complete / (Complete + Reject)</small>'}
+if(drill&&expanded.has(i))reps.forEach((name,r)=>{if(a.some(x=>x.r===r)){let line=stats(a.filter(x=>x.r==r),monthlyBudget(t,period),true);report.push([g,rsm,sales[r],...line]);rows.push(['','','　　'+esc(sales[r]),...line,btn('Detail','repDetail('+r+','+i+')','link')])}})})
+$('report').innerHTML=(drill?'<h3>'+([v('gsm'),v('rsm'),v('asm')].filter(n=>n!==all).join(' → ')||'All ASM')+'　 →　 CD / Sales　 →　 Request Detail</h3>':metrics([['TOTAL BUDGET',overall[0]],['USED',overall[1]],['REQUESTS',overall[3]],['APPROVAL RATE',overall.at(-1)],['PENDING',overall.at(-2)]])+'<h3>Summary by ASM</h3>')+table([...head,'Action'],rows)+(drill?'<div id="repDetails"></div>':'<h3>Budget Utilization</h3>'+bars)+'<small>'+(reportYear==='2026'&&month=='October'?'October demo history • Published approval rates from the slide deck where available':month+' request data')+' • Calculated approval rate = Complete / (Complete + Reject)</small>'}
 function toggleTeam(i){if(expanded.has(i))expanded.delete(i);else expanded.add(i);reportRows()}
 function openTeam(i){expanded=new Set([i]);go(6)}
 function repDetail(r,i){shown=pool.filter(x=>x.r==r&&asmOf(x)===reportASMs[i]);$('repDetails').innerHTML='<h3>'+reportASMs[i]+' • '+esc(sales[r])+' • Request Status</h3>'+btn('Export Detail','exportList(true)')+(month!='October'?list(shown,2):table(['Request Number','Customer','Request Type','Status','Request Date','Value'],shown.map(x=>[x.id,x.customer,requestType(x),state(x.state),date(x.day),baht(x.value)])));$('repDetails').scrollIntoView({behavior:'smooth'})}
