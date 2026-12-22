@@ -238,6 +238,28 @@ function masterRows(){
  }
  $('masterRows').innerHTML=table(['#','Action',...head],rows).replace('No matching requests','No matching records')
 }
+function budgetFormHierarchy(team){
+ const asm=$('mf2')
+ asm.closest('label').insertAdjacentHTML('beforebegin','<label>GSM<select id="formGsm" required></select></label><label>RSM<select id="formRsm" required></select></label>')
+ const gsm=$('formGsm'),rsm=$('formRsm')
+ const fill=(field,label,choices,selected)=>{
+  field.replaceChildren(new Option('Select '+label,''),...choices.map(n=>new Option(n,n)))
+  field.disabled=!choices.length
+  field.value=choices.includes(selected)?selected:''
+ }
+ const region=team?budgetRegion(team):budgetRsm
+ const initial=region===all?budgetGsm:budgetGsmOf(region)
+ const regions=Object.keys(managers)
+ fill(gsm,'GSM',[...new Set(regions.map(budgetGsmOf))],initial)
+ function teams(selected){fill(asm,'ASM',managers[rsm.value]||[],selected)}
+ function groups(selected,child){
+  fill(rsm,'RSM',regions.filter(n=>budgetGsmOf(n)===gsm.value),selected)
+  teams(child)
+ }
+ gsm.onchange=()=>groups()
+ rsm.onchange=()=>teams()
+ groups(region,team)
+}
 function openMaster(k=-1,remove=false){
  const i=masterIndex,row=getRows()[k]||(i===1?[budgetYear,budgetMonth,budgetAsm===all?undefined:budgetAsm]:[]),action=remove?'Delete':k<0?'Add':'Edit'
  if(i===3&&k<0&&v('skuTypeFilter')!==all)row[3]=v('skuTypeFilter')
@@ -259,9 +281,12 @@ function openMaster(k=-1,remove=false){
  const warning=i===1?'ASM นี้จะไม่มีงบสำหรับส่งคำขอใหม่ในเดือนที่เลือก':i===5?'วันที่นอกรอบที่เหลือจะบันทึกได้เฉพาะ Draft':'รายการนี้จะไม่ปรากฏให้เลือกในคำขอใหม่'
  pop.oncancel=null
  pop.innerHTML='<form id="masterForm"><h2>'+action+' '+masterNames[i]+'</h2>'+(remove?'<p>'+displayRow(i,row).map(esc).join(' · ')+'</p><p>'+warning+'</p>':'<div class="masterInputs">'+inputs+'</div>')+'<p class="bad" role="alert" id="masterError"></p><div class="actions"><button type="button" class="secondary" onclick="pop.close()">Cancel</button><button type="submit" class="'+(remove?'danger':'')+'">'+(remove?'Confirm delete':'Save')+'</button></div></form>'
- $('masterForm').onsubmit=e=>{e.preventDefault();saveMaster(k,remove)}
+ if(i===1&&!remove)budgetFormHierarchy(row[2])
+ $('masterError').hidden=true
+ $('masterForm').onsubmit=e=>{e.preventDefault();$('masterError').hidden=false;saveMaster(k,remove)}
 
  if(i===4&&!options['CD / Sales'].length){
+  $('masterError').hidden=false
   $('masterError').textContent='ทุก Sales มีร้านค้าแล้ว กรุณาใช้ Edit เพื่อเปลี่ยนร้านค้าหรือที่อยู่'
   $('masterForm').querySelector('[type=submit]').disabled=true
  }
@@ -277,7 +302,10 @@ function saveMaster(k,remove){
   if(row.some(x=>!x||/[<>]/.test(x)))return fail('กรุณากรอกทุกช่อง และไม่ใช้เครื่องหมาย < หรือ >')
   const key=r=>JSON.stringify(r.slice(0,i===1?3:1)).toLowerCase()
   if(rows.some((r,n)=>n!==k&&!r[7]&&key(r)===key(row)))return fail(i===1?'มีงบ ASM นี้ในเดือนนี้แล้ว กรุณาใช้ Edit':'มีข้อมูลนี้อยู่แล้ว')
-  if(i===1)row[3]=Number(row[3])
+  if(i===1){
+   if(!managers[v('formRsm')]?.includes(row[2])||budgetGsmOf(v('formRsm'))!==v('formGsm'))return fail('กรุณาเลือก GSM, RSM และ ASM ให้ตรงกัน')
+   row[3]=Number(row[3])
+  }
   if(i===3){row[4]=Number(row[4]);row[5]=Number(row[5])}
   if(i===5){
    if(row[1]<row[0])return fail('วันที่สิ้นสุดต้องไม่ก่อนวันที่เริ่มต้น')
@@ -299,7 +327,12 @@ function saveMaster(k,remove){
  if(i===5)rows.sort((a,b)=>a[0].localeCompare(b[0]))
  const raw=JSON.stringify(next)
  try{localStorage.setItem(masterKey,raw)}catch{return fail('บันทึกไม่ได้ กรุณาตรวจสอบพื้นที่จัดเก็บของเบราว์เซอร์')}
- if(i===1&&!remove)[budgetYear,budgetMonth]=row
+ if(i===1&&!remove){
+  budgetYear=row[0];budgetMonth=row[1]
+  if(budgetGsm!==all)budgetGsm=v('formGsm')
+  if(budgetRsm!==all)budgetRsm=v('formRsm')
+  if(budgetAsm!==all)budgetAsm=row[2]
+ }
  masterRaw=raw;db=next;applyMaster();pop.close()
  masterPage(i,remove?v('masterSearch'):'',i===3?v('skuTypeFilter'):all,i===4?addressScope():[])
  $('masterNotice').textContent=remove?'ลบข้อมูลแล้ว':'บันทึกแล้ว'
