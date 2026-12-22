@@ -111,27 +111,40 @@ setInterval(refreshPeriod,30000)
 function configurePeriod(){masterPage(5)}
 const fields=[['Requester Type'],['Year','Month','ASM','Monthly Budget'],['Item Type'],['SKU','Product Name','Brand','Type','฿ / CS','PCS / CS','Category'],['CD / Sales','Customer','Default Address'],['Start date','End date']]
 function getRows(){return masterIndex===5?periods():db[masterIndex]}
+const addressHeaders=['GSM','RSM','ASM',...fields[4]]
+function addressHierarchy(cd){
+ const r=sales.indexOf(cd),region=salesRSM[r]
+ return [budgetGsmOf(region),region||'–',salesASM[r]||'–']
+}
 function addressScope(){
- return ['addrRsm','addrAsm','addrSales'].map(id=>v(id))
+ return ['addrGsm','addrRsm','addrAsm','addrSales'].map(id=>v(id))
+}
+function setupAddressSelectors(prefix,cdId,scope,choices,refresh){
+ const gsm=$(prefix+'Gsm'),rsm=$(prefix+'Rsm'),asm=$(prefix+'Asm'),cd=$(cdId)
+ const empty=refresh?all:''
+ const org=choices.map(name=>[...addressHierarchy(name),name])
+ const controls=[gsm,rsm,asm,cd]
+ function rebuild(from,initial=[]){
+  let pool=org
+  controls.forEach((el,j)=>{
+   if(j>=from){
+    const opts=[...new Set(pool.map(row=>row[j]))]
+    el.replaceChildren(new Option(refresh?all:'Select '+addressHeaders[j],empty),...opts.map(n=>new Option(n,n)))
+    el.value=opts.includes(initial[j])?initial[j]:empty
+    el.disabled=!refresh&&(!opts.length||(j>0&&!controls[j-1].value))
+   }
+   if(el.value!==empty)pool=pool.filter(row=>row[j]===el.value)
+  })
+ }
+ rebuild(0,scope)
+ controls.forEach((el,j)=>el.onchange=()=>{rebuild(j+1);refresh?.()})
 }
 function addressFilters(scope=[]){
  const tools=$('content').querySelector('.masterTools')
  tools.classList.add('addressTools')
- tools.insertAdjacentHTML('afterbegin',select('RSM','addrRsm',[all,...Object.keys(managers)],scope[0])+select('ASM','addrAsm',[])+select('CD / Sales','addrSales',[]))
+ tools.insertAdjacentHTML('afterbegin',select('GSM','addrGsm',[])+select('RSM','addrRsm',[])+select('ASM','addrAsm',[])+select('CD / Sales','addrSales',[]))
  $('masterCount').insertAdjacentHTML('beforebegin','<button class="secondary" onclick="masterPage(4)">Reset</button>')
- const fill=(id,options,selected)=>$(id).replaceChildren(...[all,...options].map(x=>new Option(x,x,false,x===selected)))
- function updateSales(selected){
-  const [rsm,asm]=addressScope()
-  fill('addrSales',sales.slice(0,activeCount).filter((_,r)=>(rsm===all||salesRSM[r]===rsm)&&(asm===all||salesASM[r]===asm)),selected)
- }
- function updateTeams(asm,rep){
-  fill('addrAsm',managers[v('addrRsm')]||asmNames,asm)
-  updateSales(rep)
- }
- updateTeams(scope[1],scope[2])
- $('addrRsm').onchange=()=>{updateTeams();masterRows()}
- $('addrAsm').onchange=()=>{updateSales();masterRows()}
- $('addrSales').onchange=masterRows
+ setupAddressSelectors('addr','addrSales',scope,sales.slice(0,activeCount),masterRows)
 }
 function masterPage(i,query='',skuType=all,scope=[]){
  if(viewing){viewing=false;form={};basket={}}
@@ -177,6 +190,7 @@ function resetBudgetFilters(){
  masterPage(1)
 }
 function displayRow(i,row){
+ if(i===4)return [...addressHierarchy(row[0]),...row]
  if(i===1)return [row[0],row[1],budgetGsmOf(budgetRegion(row[2])),budgetRegion(row[2]),row[2],baht(row[3])]
  if(i===3)return [...row.slice(0,4),baht(row[4]),row[5],row[6]]
  if(i===5)return [...row.map(date),row[0]>todayISO()?'Upcoming':row[1]<todayISO()?'Closed':'Open']
@@ -185,8 +199,8 @@ function displayRow(i,row){
 function masterRows(){
  const i=masterIndex,q=v('masterSearch').toLowerCase()
  const selectedType=i===3?v('skuTypeFilter'):all
- const [region,team,rep]=i===4?addressScope():[]
- const head=i===1?budgetHeaders:i===5?[...fields[i],'Status']:fields[i]
+ const [gsm,region,team,rep]=i===4?addressScope():[]
+ const head=i===4?addressHeaders:i===1?budgetHeaders:i===5?[...fields[i],'Status']:fields[i]
  let count=0,rows=[]
  masterData=[]
  const entries=[...getRows().entries()]
@@ -200,12 +214,12 @@ function masterRows(){
   if(i===1&&budgetRsm!==all&&budgetRegion(row[2])!==budgetRsm)return
   if(i===4){
    const r=sales.indexOf(row[0])
-   if((region!==all&&salesRSM[r]!==region)||(team!==all&&salesASM[r]!==team)||(rep!==all&&row[0]!==rep))return
+   if((gsm!==all&&budgetGsmOf(salesRSM[r])!==gsm)||(region!==all&&salesRSM[r]!==region)||(team!==all&&salesASM[r]!==team)||(rep!==all&&row[0]!==rep))return
   }
   if(selectedType!==all&&row[3]!==selectedType)return
   const cells=displayRow(i,row)
   if(![...cells,...row].join(' ').toLowerCase().includes(q))return
-  masterData.push(i===1?[row[0],row[1],budgetGsmOf(budgetRegion(row[2])),budgetRegion(row[2]),row[2],row[3]]:row.slice(0,fields[i].length))
+  masterData.push(i===4?cells:i===1?[row[0],row[1],budgetGsmOf(budgetRegion(row[2])),budgetRegion(row[2]),row[2],row[3]]:row.slice(0,fields[i].length))
   if(i===1){
    const [year,month,gsmName,regionName,teamName,amount]=cells.map(esc)
    const color=['#6655aa','#13867e','#bc651d','#3875b8'][Object.keys(managers).indexOf(regionName)%4]||'#6655aa'
@@ -282,6 +296,11 @@ function openMaster(k=-1,remove=false){
  pop.oncancel=null
  pop.innerHTML='<form id="masterForm"><h2>'+action+' '+masterNames[i]+'</h2>'+(remove?'<p>'+displayRow(i,row).map(esc).join(' · ')+'</p><p>'+warning+'</p>':'<div class="masterInputs">'+inputs+'</div>')+'<p class="bad" role="alert" id="masterError"></p><div class="actions"><button type="button" class="secondary" onclick="pop.close()">Cancel</button><button type="submit" class="'+(remove?'danger':'')+'">'+(remove?'Confirm delete':i===1&&k<0?'Add Budget':'Save')+'</button></div></form>'
  if(i===1&&!remove)budgetFormHierarchy(row[2])
+ if(i===4&&!remove){
+  $('mf0').closest('label').insertAdjacentHTML('beforebegin',select('GSM','formGsm',[])+select('RSM','formRsm',[])+select('ASM','formAsm',[]))
+  const scope=row[0]?[...addressHierarchy(row[0]),row[0]]:addressScope()
+  setupAddressSelectors('form','mf0',scope,options['CD / Sales'])
+ }
  $('masterError').hidden=true
  $('masterForm').onsubmit=e=>{e.preventDefault();$('masterError').hidden=false;saveMaster(k,remove)}
 

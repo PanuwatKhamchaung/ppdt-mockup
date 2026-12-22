@@ -277,3 +277,11 @@ nav .pilotLabel{display:block;text-align:left;line-height:1.35}nav .pilotLabel>s
 #matches td:nth-child(11){grid-area:5/1}
 #matches td:nth-child(2){grid-area:6/1/7/3}
 }
+
+@media(min-width:801px){
+.masterTools.addressTools{grid-template-columns:1fr 1fr 1fr 1.25fr}
+.addressTools #masterCount{grid-column:4}
+.addressTools button{grid-column:3}
+}
+@media(max-width:800px){.addressTools label:last-of-type{grid-column:auto}}
+.masterInputs:has(#formAsm) label:nth-last-child(-n+2){grid-column:1/-1}
