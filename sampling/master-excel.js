@@ -5,7 +5,7 @@ const masterExcel=(()=>{
  const mime='application/vnd.openxmlformats-officedocument.spreadsheetml.'
  async function exportRows(){
   const i=masterIndex,head=i===1?budgetHeaders:i===4?addressHeaders:fields[i],rows=[head,...masterData],zip=new JSZip()
-  const widths={1:[13,18,24,27,30,24],3:[20,44,24,20,18,16,24],4:[24,27,30,35,44,80]}[i]
+  const widths={1:[13,18,24,27,30,24],3:[20,44,20,18,16],4:[24,27,30,35,44,80]}[i]
   const end=letter(head.length-1)+rows.length
   const name=masterNames[i].replaceAll(' ','_')+(i===1?'_'+budgetPeriodKey(budgetYear,budgetMonth):'')+'.xlsx'
   const links=items=>'<Relationships xmlns="'+ns+'package/2006/relationships">'+items.map(([type,path],j)=>'<Relationship Id="rId'+(j+1)+'" Type="'+rel+'/'+type+'" Target="'+path+'"/>').join('')+'</Relationships>'
@@ -64,7 +64,8 @@ const masterExcel=(()=>{
   const hasGsm=[1,4].includes(i)&&headers.includes('GSM')
   const hasRsm=[1,4].includes(i)&&headers.includes('RSM')
   const hasAsm=i===4&&headers.includes('ASM')
-  if(headers.length!==cols.length+Number(hasAsm)+Number(hasRsm)+Number(hasGsm)||cols.some(c=>!headers.includes(c)))throw Error('หัวตารางไม่ตรงกับ '+masterNames[i]+' กรุณาใช้ไฟล์จาก Export')
+  const legacy=i===3?['Brand','Category'].filter(c=>headers.includes(c)).length:0
+  if(headers.length!==cols.length+legacy+Number(hasAsm)+Number(hasRsm)+Number(hasGsm)||cols.some(c=>!headers.includes(c)))throw Error('หัวตารางไม่ตรงกับ '+masterNames[i]+' กรุณาใช้ไฟล์จาก Export')
   if(!lines.length)throw Error('ไม่พบรายการสำหรับนำเข้า')
   const next=structuredClone(db),rows=next[i],seen=new Set(),errors=[],changes=[]
   const key=r=>JSON.stringify(r.slice(0,i===1?3:1)).toLowerCase()
@@ -72,7 +73,7 @@ const masterExcel=(()=>{
   rows.forEach((r,k)=>{if(!r[7])index.set(key(r),k)})
   let add=0,update=0
   for(const [n,cells] of lines){
-   const r=cols.map(c=>cells[headers.indexOf(c)]||'')
+   let r=cols.map(c=>cells[headers.indexOf(c)]||'')
    const fail=why=>errors.push('แถว '+n+' · '+why)
    const bad=r.findIndex(v=>!v||/[<>]/.test(v)||v.length>(i===4?300:100))
    if(bad>=0||cells.length>headers.length){fail('ตรวจสอบ '+(cols[bad]||'จำนวนคอลัมน์'));continue}
@@ -84,9 +85,12 @@ const masterExcel=(()=>{
     if(hasRsm&&cells[headers.indexOf('RSM')]&&cells[headers.indexOf('RSM')]!==budgetRegion(r[2])){fail('RSM ไม่ตรงกับ ASM');continue}
     r[3]=Number(r[3])
    }else if(i===3){
+    const old=rows[index.get(key(r))]
+    if(!money(r[3])||!/^\d+$/.test(r[4])||+r[4]<1||+r[4]>99999){fail('ตรวจสอบราคากับจำนวนชิ้นต่อลัง');continue}
+    r=catalogRow(r,old)
     if(!types.includes(r[3])&&!rows.some(x=>!x[7]&&x[3]===r[3])){fail('ไม่พบ Type '+r[3]);continue}
-    if(!money(r[4])||!/^\d+$/.test(r[5])||+r[5]<1||+r[5]>99999){fail('ตรวจสอบราคากับจำนวนชิ้นต่อลัง');continue}
-    r[4]=Number(r[4]);r[5]=Number(r[5])
+
+
    }else if(!sales.slice(0,activeCount).includes(r[0])){fail('ไม่พบ CD / Sales');continue}
    if(i===4&&addressHierarchy(r[0]).some((name,j)=>{
     const value=cells[headers.indexOf(addressHeaders[j])]
@@ -96,7 +100,7 @@ const masterExcel=(()=>{
    if(seen.has(id)){fail(i===4?'CD / Sales ซ้ำในไฟล์ กำหนดได้เพียง 1 ร้านค้า':'รายการซ้ำในไฟล์');continue}
    seen.add(id)
    if(k!==undefined&&r.every((v,j)=>rows[k][j]===v))continue
-   changes.push([n,k===undefined?'เพิ่ม':'แก้ไข',r.join(' · ')])
+   changes.push([n,k===undefined?'เพิ่ม':'แก้ไข',(i===3?skuFields(r):r).join(' · ')])
    if(k===undefined){add++;rows.push(r)}
    else{
     update++

@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>UFS Daily | Sample & Premium Request</title>
-<link rel="stylesheet" href="sampling.css?v=addr4">
+<link rel="stylesheet" href="sampling.css?v=sku5">
 <header><button class="secondary" aria-label="Toggle menu" onclick="document.body.classList.toggle('closed')"><svg viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>UFS Daily / <b id="titleText"></b><small>DEMO · SAMPLE DATA</small></header>
 <aside><div class="brand"><strong>U</strong>Unilever<br>Food<br>Solutions</div><div class="identity"><i>DU</i><div><b>Demo User</b><small>Demo · Local data only</small></div></div>
 <div class="lookup"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><input type="search" id="menuQuery" placeholder="Search menu" aria-label="Search menu"></div>
@@ -409,15 +409,15 @@ function resetSC(){basket=scQuantities();sku()}
 function scActions(){
  return '<div class="actions"><span role="status" id="scNotice"></span>'+btn('Cancel','scPreview()','black')+btn('Reset changes','resetSC()','secondary')+btn('Save changes','decide(null)')+'</div>'
 }
-function sku(){if(scReview())return scPreview();quantities={...basket};let opts=n=>[all,...new Set(products.filter((x,i)=>skuActive(i)&&itemGroup(i)===form.type).map(x=>x[n]))]
-$('selection').innerHTML='<div class="filters">'+select('Category','cat',opts(4))+select('Brand','brand',opts(2))+btn('Search','findProducts()')+btn('Add Selected','addSelected()')+'</div><div class="split"><div><input class="search" id="query" placeholder="Enter SKU code or product name" oninput="findProducts()"><div id="products"></div></div><div class="basket"><h3>REQUEST BASKET</h3><div id="cart"></div></div></div><div class="actions">'+btn('Clear','fresh()','black')+btn('Save Draft','commit(true)')+'</div>'
+function sku(){if(scReview())return scPreview();quantities={...basket}
+$('selection').innerHTML='<div class="filters">'+btn('Search','findProducts()')+btn('Add Selected','addSelected()')+'</div><div class="split"><div><input class="search" id="query" placeholder="Enter SKU code or product name" oninput="findProducts()"><div id="products"></div></div><div class="basket"><h3>REQUEST BASKET</h3><div id="cart"></div></div></div><div class="actions">'+btn('Clear','fresh()','black')+btn('Save Draft','commit(true)')+'</div>'
 if(scReview()){
  $('selection').querySelector('.actions').outerHTML=scActions()
  if(!form.items)$('selection').insertAdjacentHTML('afterbegin','<p class="wait">ไม่มีรายละเอียด SKU เดิม • '+esc(details(form))+' • '+baht(form.value)+' — กรอกสินค้าทั้งหมดหากต้องการเปลี่ยนรายการ</p>')
 }
-$('itemType').onchange=()=>{if(!units(basket)||confirm('Clear basket and switch item type?')){basket={};form.type=v('itemType');sku()}else $('itemType').value=form.type};$('cat').onchange=$('brand').onchange=findProducts;findProducts();cart()}
-function findProducts(){visible=products.map((_,i)=>i).filter(i=>{let x=products[i];return skuActive(i)&&itemGroup(i)===form.type&&(v('cat')==all||x[4]==v('cat'))&&(v('brand')==all||x[2]==v('brand'))&&x.join(' ').toLowerCase().includes(v('query').toLowerCase())})
-$('products').innerHTML=table(['✓','SKU','Product Name','Brand','฿ / PCS','฿ / CS','PCS / CS',scReview()?'Delivery PCS':'Qty (PCS)','Add'],visible.map(i=>{let x=products[i];return ['<input type="checkbox" id="c'+i+'" '+(quantities[i]?'checked':'')+' onchange="quantities['+i+']=this.checked?(quantities['+i+']||1):0;this.closest(\'tr\').querySelector(\'.qty\').value=quantities['+i+'];syncQty()">',x[0],x[1],x[2],unitPriceLabel(i),baht(x[3]*pack[i]),pack[i],'<input class="qty" type="number" min="0" max="99999" id="q'+i+'" value="'+(quantities[i]||0)+'" oninput="quantities['+i+']=+this.value;document.getElementById(\'c'+i+'\').checked=+this.value>0;if(this.validity.valid)syncQty()">',btn('＋','add('+i+')','link')]}))}
+$('itemType').onchange=()=>{if(!units(basket)||confirm('Clear basket and switch item type?')){basket={};form.type=v('itemType');sku()}else $('itemType').value=form.type};findProducts();cart()}
+function findProducts(){visible=products.map((_,i)=>i).filter(i=>{let x=products[i];return skuActive(i)&&itemGroup(i)===form.type&&x.slice(0,2).join(' ').toLowerCase().includes(v('query').toLowerCase())})
+$('products').innerHTML=table(['✓','SKU','Product Name','฿ / PCS','฿ / CS','PCS / CS',scReview()?'Delivery PCS':'Qty (PCS)','Add'],visible.map(i=>{let x=products[i];return ['<input type="checkbox" id="c'+i+'" '+(quantities[i]?'checked':'')+' onchange="quantities['+i+']=this.checked?(quantities['+i+']||1):0;this.closest(\'tr\').querySelector(\'.qty\').value=quantities['+i+'];syncQty()">',x[0],x[1],unitPriceLabel(i),baht(x[3]*pack[i]),pack[i],'<input class="qty" type="number" min="0" max="99999" id="q'+i+'" value="'+(quantities[i]||0)+'" oninput="quantities['+i+']=+this.value;document.getElementById(\'c'+i+'\').checked=+this.value>0;if(this.validity.valid)syncQty()">',btn('＋','add('+i+')','link')]}))}
 function add(i){let q=+$('q'+i).value;if(!Number.isInteger(q)||q<0||q>99999)return alert('Enter a whole number from 0 to 99999.');if(!q&&!basket[i])q=1;if(q)basket[i]=q;else delete basket[i];quantities[i]=q;$('q'+i).value=q;$('c'+i).checked=!!q;cart()}
 function addSelected(){let ids=visible.filter(i=>$('c'+i).checked);if(!ids.length)return alert('Select a product first.');ids.forEach(add)}
 function drop(i){delete basket[i];delete quantities[i];findProducts();cart()}
@@ -638,8 +638,8 @@ function filterMenu(open){
 }
 </script>
 <script src="sampling-catalog.js"></script>
-<script src="master-list.js?v=addr4"></script>
-<script src="master-excel.js?v=addr4"></script>
+<script src="master-list.js?v=sku5"></script>
+<script src="master-excel.js?v=sku5"></script>
 <script>go(4)
 </script></html>
 

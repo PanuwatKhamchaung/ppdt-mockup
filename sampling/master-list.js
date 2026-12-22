@@ -109,7 +109,14 @@ window.addEventListener('storage',e=>{
 window.addEventListener('focus',refreshPeriod)
 setInterval(refreshPeriod,30000)
 function configurePeriod(){masterPage(5)}
-const fields=[['Requester Type'],['Year','Month','ASM','Monthly Budget'],['Item Type'],['SKU','Product Name','Brand','Type','฿ / CS','PCS / CS','Category'],['CD / Sales','Customer','Default Address'],['Start date','End date']]
+const fields=[['Requester Type'],['Year','Month','ASM','Monthly Budget'],['Item Type'],['SKU','Product Name','Type','฿ / CS','PCS / CS'],['CD / Sales','Customer','Default Address'],['Start date','End date']]
+// Keep historical catalog slots intact for existing request lines.
+const skuFields=r=>[r[0],r[1],r[3],r[4],r[5]]
+function catalogRow([code,name,type,price,size],old){
+ const row=[code,name,old?.[2]||'',type,+price,+size,old?.[6]||'']
+ if(old?.[8]!=null&&old[4]===+price&&old[5]===+size){row[7]=false;row[8]=old[8]}
+ return row
+}
 function getRows(){return masterIndex===5?periods():db[masterIndex]}
 const addressHeaders=['GSM','RSM','ASM',...fields[4]]
 function addressHierarchy(cd){
@@ -175,7 +182,7 @@ function masterPage(i,query='',skuType=all,scope=[]){
   const choices=[...new Set([all,...types,...db[3].filter(r=>!r[7]).map(r=>r[3])])]
   $('content').className='skuCatalog'
   $('pageTools').innerHTML=btn('Add SKU','openMaster()').replace('>Add SKU<','>＋ Add SKU<')
-  $('content').querySelector('.masterTools').innerHTML='<div class="lookup">'+icon('Search')+'<input type="search" id="masterSearch" aria-label="Search SKU" placeholder="Search SKU, product or brand" oninput="masterRows()"></div>'+select('Type','skuTypeFilter',choices,skuType)+'<button class="secondary" onclick="masterPage(3)">Reset</button><span role="status" class="good" id="masterNotice"></span><b id="masterCount"></b>'
+  $('content').querySelector('.masterTools').innerHTML='<div class="lookup">'+icon('Search')+'<input type="search" id="masterSearch" aria-label="Search SKU" placeholder="Search SKU or product" oninput="masterRows()"></div>'+select('Type','skuTypeFilter',choices,skuType)+'<button class="secondary" onclick="masterPage(3)">Reset</button><span role="status" class="good" id="masterNotice"></span><b id="masterCount"></b>'
   $('skuTypeFilter').onchange=masterRows
  }
  if([1,3,4].includes(i))$('pageTools').insertAdjacentHTML('afterbegin',btn('Import','masterExcel.open()','secondary')+btn('Export','masterExcel.exportRows()','secondary'))
@@ -192,7 +199,7 @@ function resetBudgetFilters(){
 function displayRow(i,row){
  if(i===4)return [...addressHierarchy(row[0]),...row]
  if(i===1)return [row[0],row[1],budgetGsmOf(budgetRegion(row[2])),budgetRegion(row[2]),row[2],baht(row[3])]
- if(i===3)return [...row.slice(0,4),baht(row[4]),row[5],row[6]]
+ if(i===3)return [row[0],row[1],row[3],baht(row[4]),row[5]]
  if(i===5)return [...row.map(date),row[0]>todayISO()?'Upcoming':row[1]<todayISO()?'Closed':'Open']
  return row
 }
@@ -218,8 +225,8 @@ function masterRows(){
   }
   if(selectedType!==all&&row[3]!==selectedType)return
   const cells=displayRow(i,row)
-  if(![...cells,...row].join(' ').toLowerCase().includes(q))return
-  masterData.push(i===4?cells:i===1?[row[0],row[1],budgetGsmOf(budgetRegion(row[2])),budgetRegion(row[2]),row[2],row[3]]:row.slice(0,fields[i].length))
+  if(![...cells,...(i===3?skuFields(row):row)].join(' ').toLowerCase().includes(q))return
+  masterData.push(i===3?skuFields(row):i===4?cells:i===1?[row[0],row[1],budgetGsmOf(budgetRegion(row[2])),budgetRegion(row[2]),row[2],row[3]]:row.slice(0,fields[i].length))
   if(i===1){
    const [year,month,gsmName,regionName,teamName,amount]=cells.map(esc)
    const color=['#6655aa','#13867e','#bc651d','#3875b8'][Object.keys(managers).indexOf(regionName)%4]||'#6655aa'
@@ -228,9 +235,9 @@ function masterRows(){
    return
   }
   if(i===3){
-   const [code,name,brand,type,price,size,category]=cells.map(esc)
+   const [code,name,type,price,size]=cells.map(esc)
    const color=({Sampling:'teal',Brochure:'blue',POSM:'amber',Premium:'purple'})[type]||'purple'
-   rows.push(['<strong>'+name+'</strong><small>SKU '+code+'</small>',brand+'<small>'+category+'</small>','<span class="skuBadge '+color+'">'+type+'</span>',unitPriceLabel(k),price,size,'<div class="masterActions">'+btn('Edit','openMaster('+k+')','link')+btn('Delete','openMaster('+k+',true)','link')+'</div>'])
+   rows.push(['<strong>'+name+'</strong><small>SKU '+code+'</small>','<span class="skuBadge '+color+'">'+type+'</span>',unitPriceLabel(k),price,size,'<div class="masterActions">'+btn('Edit','openMaster('+k+')','link')+btn('Delete','openMaster('+k+',true)','link')+'</div>'])
    return
   }
   rows.push([rows.length+1,'<div class="masterActions">'+btn('Edit','openMaster('+k+')','link')+btn('Delete','openMaster('+k+',true)','link')+'</div>',...cells.map(esc)])
@@ -247,7 +254,7 @@ function masterRows(){
  }
  if(i===3){
   $('masterCount').textContent+=' SKUs'
-  $('masterRows').innerHTML=rows.length?table(['Product / SKU','Brand / Category','Type','฿ / PCS','฿ / CS','PCS / CS','Actions'],rows):'<p class="skuEmpty">No matching SKUs</p>'
+  $('masterRows').innerHTML=rows.length?table(['Product / SKU','Type','฿ / PCS','฿ / CS','PCS / CS','Actions'],rows):'<p class="skuEmpty">No matching SKUs</p>'
   return
  }
  $('masterRows').innerHTML=table(['#','Action',...head],rows).replace('No matching requests','No matching records')
@@ -283,12 +290,12 @@ function openMaster(k=-1,remove=false){
   Type:withOriginal(types,row[3]),'CD / Sales':sales.slice(0,activeCount).filter(s=>!db[4].some((a,n)=>a[0]===s&&n!==k))
  }
  const inputs=fields[i].map((label,j)=>{
-  const id='mf'+j,value=esc(row[j]??''),choices=options[label]
+  const id='mf'+j,value=esc((i===3?skuFields(row):row)[j]??''),choices=options[label]
   let input
-  if(choices)input='<select required id="'+id+'"><option value="">Select '+label+'</option>'+choices.map(x=>'<option '+(x===row[j]?'selected':'')+'>'+esc(x)+'</option>').join('')+'</select>'
+  if(choices)input='<select required id="'+id+'"><option value="">Select '+label+'</option>'+choices.map(x=>'<option '+(x===(i===3?skuFields(row):row)[j]?'selected':'')+'>'+esc(x)+'</option>').join('')+'</select>'
   else{
-   const type=i===5?'date':i===1&&j===3||i===3&&[4,5].includes(j)?'number':'text'
-   input='<input required id="'+id+'" type="'+type+'" value="'+value+'" maxlength="'+(i===4?300:100)+'" '+(type==='number'?(j===5?'min="1" step="1" max="99999"':'min="0.01" step="0.01" max="999999999"'):'')+'>'
+   const type=i===5?'date':i===1&&j===3||i===3&&[3,4].includes(j)?'number':'text'
+   input='<input required id="'+id+'" type="'+type+'" value="'+value+'" maxlength="'+(i===4?300:100)+'" '+(type==='number'?(i===3&&j===4?'min="1" step="1" max="99999"':'min="0.01" step="0.01" max="999999999"'):'')+'>'
   }
   return '<label>'+label+input+'</label>'
  }).join('')
@@ -325,7 +332,7 @@ function saveMaster(k,remove){
    if(!managers[v('formRsm')]?.includes(row[2])||budgetGsmOf(v('formRsm'))!==v('formGsm'))return fail('กรุณาเลือก GSM, RSM และ ASM ให้ตรงกัน')
    row[3]=Number(row[3])
   }
-  if(i===3){row[4]=Number(row[4]);row[5]=Number(row[5])}
+
   if(i===5){
    if(row[1]<row[0])return fail('วันที่สิ้นสุดต้องไม่ก่อนวันที่เริ่มต้น')
    if(rows.some(([a,b],n)=>n!==k&&row[0]<=b&&a<=row[1]))return fail('วันที่ทับซ้อนกับรอบที่มีอยู่')
@@ -339,7 +346,7 @@ function saveMaster(k,remove){
  // Request lines retain their original catalog index, pack size and price.
  if(i===3){
   if(old)old[7]=true
-  if(!remove)rows.push(row)
+  if(!remove)rows.push(catalogRow(row,old))
  }else if(remove)rows.splice(k,1)
  else if(k<0)rows.push(row)
  else rows[k]=row
