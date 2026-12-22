@@ -286,17 +286,15 @@ nav .pilotLabel{display:block;text-align:left;line-height:1.35}nav .pilotLabel>s
 
 /* Shared table headings */
 @media screen {
-  table thead tr {
-    background: linear-gradient(105deg, #ac3909, #c44b08 55%, #b43c0b);
-  }
   table thead tr th, .budgetCatalog thead tr th {
-    background: transparent;
-    color: #fff;
+    background: linear-gradient(#fff6ed, #ffeddd);
+    color: #783711;
     border-block: 0;
+    height: 44px;
     letter-spacing: .015em;
-    line-height: 1.45;
-    box-shadow: inset 1px 0 rgb(255 255 255 / 13%);
+    line-height: 1.4;
+    box-shadow: inset 0 -1px #ffc99f;
   }
-  table thead tr th:first-child {box-shadow: none; border-start-start-radius: 9px}
-  table thead tr th:last-child {border-start-end-radius: 9px}
+  table thead tr th:first-child {border-start-start-radius: 10px}
+  table thead tr th:last-child {border-start-end-radius: 10px}
 }
