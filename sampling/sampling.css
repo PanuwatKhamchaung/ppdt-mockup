@@ -382,3 +382,27 @@ nav .pilotLabel{display:block;text-align:left;line-height:1.35}nav .pilotLabel>s
   .heading .emblem + div {min-width:0;flex:1}
   .heading h2 {font-size:22px}
 }
+
+/* Lavender navigation */
+@media screen {
+  aside {background:#e6e6f3;color:#161a32;border-right:1px solid #d9d9eb}
+  aside .brand {justify-content:center;color:#f87322;padding:21px 0 26px}
+  aside .identity {margin:0;padding:17px 20px 30px;border:0;font-size:14px}
+  aside .identity i {width:44px;height:44px;background:white;color:#e85c14;border:0}
+  aside .identity small {color:#343652;font-size:12px}
+  aside .lookup {margin:0 7px;background:white;border:1px solid #cdd0df;border-radius:5px;color:#443e94;box-shadow:0 1px 3px #28255610}
+  aside input::placeholder {color:#666983}
+  aside .lookup:focus-within {outline:3px solid #817bbb40;border-color:#7974bc}
+  aside h3 {margin:21px 22px 10px;color:#56568c;letter-spacing:.12em}
+  aside nav {padding:0}
+  aside nav button,aside>button,aside a {margin-bottom:0;border-radius:0;color:#393786;padding-inline:22px;font-weight:700;border-color:#cecee3}
+  aside nav button:hover,aside>button:hover,aside a:hover {background:#d8d8ed;color:#282573}
+  aside nav button.on,aside #masterToggle[aria-expanded=true],aside nav .masterChild {
+    background:#716db0;color:white;box-shadow:inset 4px 0 #28b9eb;
+  }
+  aside nav button.on svg,aside nav button.on:after,aside nav .pilotLabel>span {color:inherit}
+  aside nav .masterChild {padding:10px 15px 10px 52px;font-weight:600}
+  aside nav .masterChild:hover,aside nav .masterChild.on {background:#575397}
+  aside #masterToggle[aria-expanded=true]:after {transform:rotate(90deg)}
+  aside nav button:focus-visible {outline:2px solid #1d619d;outline-offset:-3px}
+}
