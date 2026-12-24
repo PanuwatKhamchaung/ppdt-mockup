@@ -328,7 +328,7 @@ cascade();if(!viewing&&form.r>=activeCount)$('selection').previousElementSibling
  if(scReview()){
   $('content').insertAdjacentHTML('beforeend','<div class="control"><b>SC Submit → BE Final Stock Review</b><p>ส่งให้ BE ตรวจสอบ Delivery PCS รอบสุดท้ายก่อนปิดคำขอ</p></div>')
  }
- if(viewing==='review')$('content').insertAdjacentHTML('beforeend','<div class="actions"><b>'+esc(form.id)+' • '+esc(form.state)+'</b>'+(canApprove(form.state)?btn('Reject','decide(false)','black')+btn('Approve','decide(true)'):btn('Submit','decide(true)'))+'</div>')
+ if(viewing==='review')$('content').insertAdjacentHTML('beforeend','<div class="actions"><b>'+esc(form.id)+' • '+esc(form.state)+'</b>'+btn('Reject','decide(false)','danger')+(canApprove(form.state)?btn('Approve','decide(true)'):btn('Submit','decide(true)'))+'</div>')
  if(isStockStep(form.state))stockReview(form)
  if(form.state===finalBE&&viewing==='review')$('selection').insertAdjacentHTML('beforeend','<p>BE Final Stock Review • ตรวจสอบ Delivery PCS แล้วกด Submit เพื่อปิดคำขอและแสดง Email preview</p>')
  return
@@ -458,8 +458,7 @@ function decide(yes){
   alert('สถานะคำขอเปลี่ยนแล้ว กรุณาตรวจสอบอีกครั้ง')
   return backToList()
  }
- if(yes===false&&!canApprove(x.state))return
- if(isStockStep(x.state)){
+ if(yes!==false&&isStockStep(x.state)){
    const stock=checkStock()
    if(!stock.valid||yes===true&&!stock.ok)return alert('กรุณาตรวจสอบจำนวนสต็อกให้ครบทุก SKU')
    if(JSON.stringify(x.stock)!==JSON.stringify(form.stock))return alert('มีการเปลี่ยนแปลงผลตรวจ กรุณาเปิด Review ใหม่')
@@ -471,7 +470,6 @@ function decide(yes){
     updated.items=Object.fromEntries(Object.entries(stock.delivery).filter(([,n])=>n>0))
     updated.value=total(updated.items)
    }
-   if(yes===false){updated.rejectedAt=x.state;updated.state='Reject'}
    const i=records.indexOf(x)
    records[i]=updated
    try{persist()}catch(e){records[i]=x;return alert('บันทึกไม่สำเร็จ')}
@@ -481,7 +479,7 @@ function decide(yes){
    $('content').insertAdjacentHTML('afterbegin','<p class="basket" role="status">'+esc(updated.id)+' • '+state(updated.state)+'</p>')
    return
  }
- if(yes===null||(scReview()&&yes!==true))return
+ if(yes===null)return
  const previous={...x}
  if(scReview()&&yes!==false){
   if(JSON.stringify(form.items)!==JSON.stringify(x.items)||form.value!==x.value){
@@ -495,7 +493,7 @@ function decide(yes){
   x.stock={...x.initialStock,confirmed:{...x.items}}
   for(const k of Object.keys(x.stock.needs||{}))x.stock.confirmed[k]??=0
 }
- const route=x.addressChanged?['Waiting ASM','Waiting BE',...waiting]:waiting
+ const route=['Waiting ASM','Waiting BE',...waiting]
  const stage=route.indexOf(x.state)
  if(stage<0)return
  x.state=yes?(route[stage+1]||'Complete'):'Reject'
@@ -510,7 +508,7 @@ function decide(yes){
 }
 function progress(x){
  const rejected=x.state==='Reject'
- const be=x.addressChanged||x.state==='Draft'||isStockStep(x.state)||!!x.stock
+ const be=x.addressChanged||x.state==='Draft'||isStockStep(x.state)||isStockStep(x.rejectedAt)||!!x.stock
  const roles=x.addressChanged?['ASM','BE',...workflowRoles]:be?['BE',...workflowRoles]:x.rejectedAt==='Waiting ASM'?['ASM',...workflowRoles]:workflowRoles
  const stockStep=roles.indexOf('BE')+1
  const labels=[requestType(x),...roles,'Complete']
