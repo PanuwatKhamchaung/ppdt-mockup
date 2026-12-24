@@ -18,7 +18,7 @@ function requisitionPreview(){
  frame.title='ใบขอเบิกสินค้า'
  frame.style='width:100%;height:70vh;border:1px solid #ddd;background:white'
  pop.oncancel=null
- pop.innerHTML='<div class="row" style="margin-bottom:12px"><b>ใบขอเบิกสินค้า · A4 แนวตั้ง</b><button class="right" id="printFOC" disabled>พิมพ์ A4 / Save PDF</button><button class="secondary" onclick="pop.close()">ปิด</button></div>'
+ pop.innerHTML='<div class="row" style="margin-bottom:12px"><b>ใบขอเบิกสินค้า</b><button class="right" id="printFOC" disabled>พิมพ์ / Save PDF</button><button class="secondary" onclick="pop.close()">ปิด</button></div>'
  pop.style.width='920px'
  pop.addEventListener('close',()=>{pop.style.width='';frame.remove()},{once:true})
  frame.onload=()=>{$('printFOC').disabled=false}
