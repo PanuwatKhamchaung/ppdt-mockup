@@ -5,7 +5,7 @@
 <div class="lookup"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><input type="search" id="menuQuery" placeholder="Search menu" aria-label="Search menu"></div>
 <h3>Sampling</h3><nav id="nav"></nav>
 <button onclick="logout()"><svg viewBox="0 0 24 24"><path d="M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5"/></svg>Logout</button></aside><main id="app"></main><dialog id="pop"></dialog>
-<script src="jszip.min.js"></script><script src="pdf-lib.min.js"></script><script src="sc-mail.js?v=be17"></script><script src="requisition.js?v=print19"></script>
+<script src="jszip.min.js"></script><script src="pdf-lib.min.js"></script><script src="sc-mail.js?v=be17"></script><script src="approval-history.js"></script><script src="requisition.js?v=print19"></script>
 <script>
 const $=id=>document.getElementById(id),v=id=>$(id).value.trim(),esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),baht=n=>'฿'+n.toLocaleString('en-US',{maximumFractionDigits:2}),date=s=>s?new Date(s+'T12:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}).replaceAll(' ','-'):'–'
 const titles=['Sample & Premium Request','Request Information','Select SKU & Quantity','Budget Check','Request Status','Team Summary','ASM Drill-Down'],paths=['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M4 20q0-8 8-8t8 8M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0','M3 3h18v18H3z M8 8h8v8H8z','M3 5h18v14H3z M3 10h18M6 15h6','M4 3h16v18H4z M8 8h8M8 12h8M8 16h5','M3 20h18M6 17V9m6 8V4m6 13v-6','M12 3v8M4 16v-5h16v5M12 11v5M2 16h4v4H2zM10 16h4v4h-4zM18 16h4v4h-4z']
@@ -328,6 +328,7 @@ cascade();if(!viewing&&form.r>=activeCount)$('selection').previousElementSibling
  if(scReview()){
   $('content').insertAdjacentHTML('beforeend','<div class="control"><b>SC Submit → BE Final Stock Review</b><p>ส่งให้ BE ตรวจสอบ Delivery PCS รอบสุดท้ายก่อนปิดคำขอ</p></div>')
  }
+ renderApprovalHistory(form)
  if(viewing==='review')$('content').insertAdjacentHTML('beforeend','<div class="actions"><b>'+esc(form.id)+' • '+esc(form.state)+'</b>'+btn('Reject','decide(false)','danger')+(canApprove(form.state)?btn('Approve','decide(true)'):btn('Submit','decide(true)'))+'</div>')
  if(isStockStep(form.state))stockReview(form)
  if(form.state===finalBE&&viewing==='review')$('selection').insertAdjacentHTML('beforeend','<p>BE Final Stock Review • ตรวจสอบ Delivery PCS แล้วกด Submit เพื่อปิดคำขอและแสดง Email preview</p>')
@@ -398,6 +399,7 @@ if(form.id&&!records.some(x=>x.id===form.id&&x.state==='Draft'))return alert('Dr
 if(!draft&&(!accepting()||form.due<todayISO()))return alert('อยู่นอกรอบรับคำขอหรือวันที่รับสินค้าไม่ถูกต้อง')
 if(!draft&&(!allocated()||used()+amount(basket)>allocated()))return alert('กรุณาตรวจสอบงบ ASM อีกครั้ง');let id=form.id||((form.type==='Sampling'?'SR':form.type==='Brochure'?'BR':'PR')+(1+Math.max(260152,...records.map(x=>+x.id.slice(2)))))
 let previous=records;records=records.filter(x=>x.id!=id);records.unshift({...form,id,requested:{...basket},items:fullCases(basket),value:amount(basket),state:draft?'Draft':form.addressChanged?'Waiting ASM':'Waiting BE',day:form.day||todayISO(),newEntry:true});
+if(!draft)recordAction(records[0],'Draft','Submitted')
 try{persist()}catch(e){records=previous;alert('Save failed. Please allow browser storage and retry.');return}
 form={};basket={};navigate(4)
 $('matches').insertAdjacentHTML('beforebegin','<p role="status" style="background:#e6f6eb;padding:12px" class="good"><b>✓ '+(draft?'บันทึกแบบร่างแล้ว':'ส่งคำขอแล้ว')+' • '+id+'</b>　'+esc(records[0].customer)+'</p>')
@@ -464,6 +466,7 @@ function decide(yes){
    if(JSON.stringify(x.stock)!==JSON.stringify(form.stock))return alert('มีการเปลี่ยนแปลงผลตรวจ กรุณาเปิด Review ใหม่')
    const updated={...x,stock:{needs:stock.needs,confirmed:stock.confirmed,delivery:stock.delivery,checkedAt:new Date().toISOString()}}
    if(yes===true){
+    recordAction(updated,x.state,'Submitted')
     updated.state=x.state===finalBE?'Complete':waiting[0]
     if(x.state===finalBE)updated.sentAt=new Date().toISOString()
     updated.requested=x.requested||stock.needs
@@ -496,6 +499,7 @@ function decide(yes){
  const route=['Waiting ASM','Waiting BE',...waiting]
  const stage=route.indexOf(x.state)
  if(stage<0)return
+ recordAction(x,x.state,yes?(canApprove(x.state)?'Approved':'Submitted'):'Rejected')
  x.state=yes?(route[stage+1]||'Complete'):'Reject'
  const notifySC=yes===true&&previous.state==='Waiting WL3'&&x.state==='Waiting SC'
  if(notifySC)x.wl3Mail={...x,sentAt:new Date().toISOString(),address:x.address||defaultAddress(x.r,x.customer)}
