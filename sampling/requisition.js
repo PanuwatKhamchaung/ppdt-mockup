@@ -21,7 +21,7 @@ function requisitionPreview(){
  frame.title='ใบขอเบิกสินค้า'
  frame.style='width:100%;height:70vh;border:1px solid #ddd;background:white'
  pop.oncancel=null
- pop.innerHTML='<div class="row" style="margin-bottom:12px"><b>ใบขอเบิกสินค้า</b><button class="right" id="printFOC" disabled>พิมพ์ / Save PDF</button><button class="secondary" onclick="pop.close()">ปิด</button></div>'
+ pop.innerHTML='<div class="row" style="margin-bottom:12px"><b>ใบขอเบิกสินค้า · A4 แนวตั้ง</b><button class="right" id="printFOC" disabled>พิมพ์ A4 / Save PDF</button><button class="secondary" onclick="pop.close()">ปิด</button></div>'
  pop.style.width='920px'
  pop.addEventListener('close',()=>{pop.style.width='';frame.remove()},{once:true})
  frame.onload=()=>{$('printFOC').disabled=false}
@@ -40,6 +40,7 @@ function drawFOC(x,send){
   canvas.width=770*4;canvas.height=1090*4
   const c=canvas.getContext('2d')
   c.scale(4,4);c.fillStyle='white';c.fillRect(0,0,770,1090)
+  c.translate(385,465);c.scale(1.12,1.12);c.translate(-398,-430)
   c.lineWidth=.58;c.textBaseline='middle'
   function txt(s,a,b,w,size=6,bold=true,align='left',color='black'){
    c.fillStyle=color;c.textAlign=align;c.font=(bold?'700 ':'')+size+'px Arial,Tahoma,sans-serif'
@@ -133,7 +134,7 @@ function drawFOC(x,send){
  }
 }
 function requisitionHTML(x){
- let html='<!doctype html><meta charset="utf-8"><style>@page{size:A4;margin:0}body{margin:0}img{width:100%;display:block;break-after:page}img:last-child{break-after:auto}@media print{img{height:296mm}}</style>'
+ let html='<!doctype html><meta charset="utf-8"><style>@page{size:A4;margin:0}body{margin:0}img{width:100%;display:block;break-after:page}img:last-child{break-after:auto}@media print{html,body{width:210mm;padding:0}img{width:210mm;height:296.8mm;object-fit:contain;break-inside:avoid;print-color-adjust:exact}}</style>'
  drawFOC(x,c=>html+='<img alt="Stock Requisition" src="'+c.toDataURL()+'">')
  return html
 }
