@@ -23,7 +23,7 @@ function renderApprovalHistory(x){
  })
  $('content').insertAdjacentHTML('beforeend','<section id="approvalHistory"><h3>Approval History</h3>'+table(['ขั้นตอน','สถานะ','ชื่อผู้ดำเนินการ','ลายเซ็น','วันที่และเวลา (ไทย)'],rows)+'<small>ลายเซ็นแบบพิมพ์ชื่อหรือวาดสำหรับระบบจำลอง • รายการเดิมที่ไม่มีข้อมูลจะแสดง —</small></section>')
  if(viewing!=='review')return
- $('approvalHistory').insertAdjacentHTML('afterend','<div class="filters" style="margin-top:16px;align-items:center"><label>ชื่อผู้ดำเนินการ<input id="signName" maxlength="100" value="'+esc(signerName())+'"></label><div><b>ลายเซ็น</b> <small>หากไม่วาด จะใช้ชื่อที่แสดง</small><canvas id="signPad" aria-label="วาดลายเซ็น" width="560" height="152" style="display:block;width:280px;max-width:100%;background:#fafaff;border:1px dashed #aaa6d6;border-radius:9px;touch-action:none;cursor:crosshair"></canvas></div><button class="secondary" id="clearSign">ล้างลายเซ็น</button></div>')
+ $('approvalHistory').insertAdjacentHTML('beforebegin','<div class="filters" style="margin-top:16px;align-items:center"><label>ชื่อผู้ดำเนินการ<input id="signName" maxlength="100" value="'+esc(signerName())+'"></label><div><b>ลายเซ็น</b> <small>หากไม่วาด จะใช้ชื่อที่แสดง</small><canvas id="signPad" aria-label="วาดลายเซ็น" width="560" height="152" style="display:block;width:280px;max-width:100%;background:#fafaff;border:1px dashed #aaa6d6;border-radius:9px;touch-action:none;cursor:crosshair"></canvas></div><button class="secondary" id="clearSign">ล้างลายเซ็น</button></div>')
  const pad=$('signPad'),ctx=pad.getContext('2d')
  ctx.lineWidth=3;ctx.strokeStyle='#302b70';ctx.lineCap='round';ctx.lineJoin='round'
  function point(e){
