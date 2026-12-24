@@ -3,7 +3,7 @@ function currentRequisition(){
  if(current===3){x.items=fullCases(basket);x.state='Draft'}else if(!viewing){
   if(!syncQty())return
   Object.assign(x,{items:fullCases(basket),customer:v('customer'),address:v('address'),due:v('due'),asm:v('asm'),r:sales.indexOf(v('rep')),requestType:v('type'),type:v('itemType'),remark:v('remark'),state:'Draft'})
- }else if(viewing==='review'&&x.state==='Waiting BE'){
+ }else if(viewing==='review'&&isStockStep(x.state)){
   const stock=checkStock()
   if(!stock.valid)return alert('กรุณาตรวจสอบจำนวนสินค้า')
   x.items=stock.delivery

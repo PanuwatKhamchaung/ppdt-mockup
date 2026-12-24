@@ -3,10 +3,10 @@ const scMail=(()=>{
  async function files(x){return [{name:x.id+'_Stock_Requisition.pdf',mime:'application/pdf',data:await requisitionPDF(x)}]}
  const messages=x=>['Receiver','Service Infinity','CD • '+(x.cd||sales[x.r]||'–')].map((to,i)=>({
   to,mailbox:['receiver','service-infinity','cd'][i],
-  subject:'[UFS] '+x.id+' / SC submitted - '+['Stock Requisition','Delivery coordination','Request confirmation'][i],
+  subject:'[UFS] '+x.id+' / '+(x.scSubmittedAt?'BE final review completed':'SC submitted')+' - '+['Stock Requisition','Delivery coordination','Request confirmation'][i],
   body:[
    'เรียน '+to,
-   'SC ยืนยันรายการสินค้าสำหรับคำขอ '+x.id+' แล้ว',
+   (x.scSubmittedAt?'BE':'SC')+' ยืนยันรายการสินค้าสำหรับคำขอ '+x.id+' แล้ว',
    ['กรุณาตรวจสอบใบขอเบิกสินค้าและเตรียมสินค้าตามจำนวนในเอกสารแนบ','กรุณาประสานงานจัดส่งสินค้าตามที่อยู่และวันที่ระบุด้านล่าง','กรุณาตรวจสอบรายการและจำนวนสินค้าที่จะจัดส่งให้ลูกค้าในเอกสารแนบ'][i],
    '', 'ลูกค้า '+x.customer,'ที่อยู่จัดส่ง '+(x.address||defaultAddress(x.r,x.customer)||'–'),
    'วันที่ต้องการรับสินค้า '+date(x.due),'จำนวน '+units(x.items)+' PCS ('+caseCount(x.items)+' ลัง)','ยอดรวม '+baht(x.value)
@@ -16,7 +16,7 @@ const scMail=(()=>{
  const encode=s=>btoa(Array.from(new TextEncoder().encode(s),n=>String.fromCharCode(n)).join(''))
  function eml(m,files,x){
   const boundary='ufs_'+x.id
-  return ['X-Unsent: 1',m.from?'From: WL3 <wl3@example.invalid>':'From: UFS Demo <sc@example.invalid>','To: =?UTF-8?B?'+encode(m.to.replace(' • ',' - '))+'?= '+(m.from?'<sc@example.invalid>':'<'+m.mailbox+'@example.invalid>'),'Subject: '+m.subject,'Date: '+new Date(x.sentAt).toUTCString(),'MIME-Version: 1.0','Content-Type: multipart/mixed; boundary="'+boundary+'"','','--'+boundary,'Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64','',wrap(encode(m.body)),...files.flatMap(f=>['--'+boundary,'Content-Type: '+f.mime,'Content-Disposition: attachment; filename="'+f.name+'"','Content-Transfer-Encoding: base64','',wrap(f.data)]),'--'+boundary+'--',''].join('\r\n')
+  return ['X-Unsent: 1',m.from?'From: WL3 <wl3@example.invalid>':'From: UFS Demo <'+(x.scSubmittedAt?'be':'sc')+'@example.invalid>','To: =?UTF-8?B?'+encode(m.to.replace(' • ',' - '))+'?= '+(m.from?'<sc@example.invalid>':'<'+m.mailbox+'@example.invalid>'),'Subject: '+m.subject,'Date: '+new Date(x.sentAt).toUTCString(),'MIME-Version: 1.0','Content-Type: multipart/mixed; boundary="'+boundary+'"','','--'+boundary,'Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64','',wrap(encode(m.body)),...files.flatMap(f=>['--'+boundary,'Content-Type: '+f.mime,'Content-Disposition: attachment; filename="'+f.name+'"','Content-Transfer-Encoding: base64','',wrap(f.data)]),'--'+boundary+'--',''].join('\r\n')
  }
  function download(name,blob){
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
@@ -24,13 +24,13 @@ const scMail=(()=>{
  function showApproval(record){
   const x=record.wl3Mail
   const mail={to:'SC',from:'WL3',subject:'[UFS] '+x.id+' / WL3 approved - Stock Requisition',body:[
-   'เรียนทีม SC','WL3 อนุมัติคำขอ '+x.id+' แล้ว กรุณาตรวจสอบใบขอเบิกสินค้าที่แนบก่อนกด Submit เพื่อส่งต่อให้ Receiver','',
+   'เรียนทีม SC','WL3 อนุมัติคำขอ '+x.id+' แล้ว กรุณาตรวจสอบใบขอเบิกสินค้าที่แนบก่อนกด Submit เพื่อส่งต่อให้ BE ตรวจสอบสต็อกรอบสุดท้าย','',
    'ลูกค้า '+x.customer,'ที่อยู่จัดส่ง '+(x.address||'–'),'วันที่ต้องการรับสินค้า '+date(x.due),
    x.items?'จำนวน '+units(x.items)+' PCS':x.detail,'ยอดรวม '+baht(x.value)
   ].join('\n')}
   show(x,[mail],files,'WL3 → SC')
  }
- function show(x,mailList=messages(x),makeFiles=files,title='SC → Receiver, Service Infinity, CD'){
+ function show(x,mailList=messages(x),makeFiles=files,title=(x.scSubmittedAt?'BE':'SC')+' → Receiver, Service Infinity, CD'){
   pop.oncancel=null
   pop.innerHTML='<div class="row"><h2>'+title+' • Email preview</h2><button class="right black" onclick="pop.close()">Close</button></div><p class="wait">จำลองการส่งเท่านั้น • ยังไม่ได้ส่งอีเมลจริง</p><p>'+esc(x.id)+' • '+new Date(x.sentAt).toLocaleString('th-TH')+'</p><h3>เอกสารแนบ • ใบขอเบิกสินค้า (PDF)</h3><div class="row" id="attachments">Preparing files…</div>'+mailList.map((m,i)=>'<details '+(i===0?'open':'')+'><summary>'+ (i+1)+'. '+esc(m.to)+'</summary><b>'+esc(m.subject)+'</b><p style="white-space:pre-line">'+esc(m.body)+'</p><button class="secondary" disabled>Download email (.eml)</button></details>').join('')
   pop.showModal()
@@ -42,7 +42,7 @@ const scMail=(()=>{
     b.onclick=()=>download(f.name,new Blob([Uint8Array.from(atob(f.data),c=>c.charCodeAt(0))],{type:f.mime}))
     container.append(b)
    })
-   buttons.forEach((b,i)=>{b.disabled=false;b.onclick=()=>download(x.id+(mailList[i].from?'_WL3_SC':'_SC_'+mailList[i].mailbox)+'.eml',new Blob([eml(mailList[i],attachments,x)],{type:'message/rfc822'}))})
+   buttons.forEach((b,i)=>{b.disabled=false;b.onclick=()=>download(x.id+(mailList[i].from?'_WL3_SC':(x.scSubmittedAt?'_BE_':'_SC_')+mailList[i].mailbox)+'.eml',new Blob([eml(mailList[i],attachments,x)],{type:'message/rfc822'}))})
   }).catch(err=>{container.textContent='สร้างไฟล์ไม่สำเร็จ กรุณาเปิด Email preview อีกครั้ง';console.error(err)})
  }
  return {show,showApproval}

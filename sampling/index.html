@@ -5,7 +5,7 @@
 <div class="lookup"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><input type="search" id="menuQuery" placeholder="Search menu" aria-label="Search menu"></div>
 <h3>Sampling</h3><nav id="nav"></nav>
 <button onclick="logout()"><svg viewBox="0 0 24 24"><path d="M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5"/></svg>Logout</button></aside><main id="app"></main><dialog id="pop"></dialog>
-<script src="jszip.min.js"></script><script src="pdf-lib.min.js"></script><script src="sc-mail.js?v=sc16"></script><script src="requisition.js?v=sc16"></script>
+<script src="jszip.min.js"></script><script src="pdf-lib.min.js"></script><script src="sc-mail.js?v=be17"></script><script src="requisition.js?v=be17"></script>
 <script>
 const $=id=>document.getElementById(id),v=id=>$(id).value.trim(),esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),baht=n=>'฿'+n.toLocaleString('en-US',{maximumFractionDigits:2}),date=s=>s?new Date(s+'T12:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}).replaceAll(' ','-'):'–'
 const titles=['Sample & Premium Request','Request Information','Select SKU & Quantity','Budget Check','Request Status','Team Summary','ASM Drill-Down'],paths=['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M4 20q0-8 8-8t8 8M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0','M3 3h18v18H3z M8 8h8v8H8z','M3 5h18v14H3z M3 10h18M6 15h6','M4 3h16v18H4z M8 8h8M8 12h8M8 16h5','M3 20h18M6 17V9m6 8V4m6 13v-6','M12 3v8M4 16v-5h16v5M12 11v5M2 16h4v4H2zM10 16h4v4h-4zM18 16h4v4h-4z']
@@ -58,7 +58,9 @@ function addressPreview(){
 }
 const approvalRoles=['Trade Marketing','WL2','Finance','WL3']
 const canApprove=state=>approvalRoles.some(role=>state==='Waiting '+role)
-const workflowRoles=[...approvalRoles,'SC']
+const workflowRoles=[...approvalRoles,'SC','BE Final']
+const finalBE='Waiting BE Final'
+const isStockStep=s=>s==='Waiting BE'||s===finalBE
 const waiting=workflowRoles.map(role=>'Waiting '+role)
 const customers=['The Kitchen Lab','Chef Corner','Bistro 88','Urban Spoon','Cafe Studio','Chef House','Daily Kitchen','Cafe One'],requestTypes=['CD','Marketing','Chain','MT','Chef'],requestType=x=>x.requestType||'CD',types=['Sampling','Brochure','POSM'],states=['Draft','Waiting ASM','Waiting BE',...waiting,'Complete','Reject'],all='--- All ---',months=Array.from({length:12},(_,i)=>new Date(2026,i,1).toLocaleString('en-US',{month:'long'})),sum=(a,f)=>a.reduce((n,x)=>n+f(x),0),total=o=>sum(Object.entries(o),([k,q])=>Math.round(products[k][3]*q*100))/100,units=o=>sum(Object.values(o),q=>q)
 const organization={}
@@ -324,10 +326,11 @@ cascade();if(!viewing&&form.r>=activeCount)$('selection').previousElementSibling
  if(form.wl3Mail)$('content').insertAdjacentHTML('beforeend','<div class="actions">'+btn('WL3 → SC Email preview','reopenApprovalEmail()','secondary')+'</div>')
  if(form.sentAt)$('content').insertAdjacentHTML('beforeend','<div class="actions">'+btn('Email preview','reopenEmail()','black')+'</div>')
  if(scReview()){
-  $('content').insertAdjacentHTML('beforeend','<div class="control"><b>SC Submit • จำลองการส่งอีเมล 3 ฉบับ</b><p>Receiver · Service Infinity · CD / '+esc(form.cd)+'</p><small>แต่ละฉบับแนบใบขอเบิกสินค้า PDF 1 ไฟล์</small></div>')
+  $('content').insertAdjacentHTML('beforeend','<div class="control"><b>SC Submit → BE Final Stock Review</b><p>ส่งให้ BE ตรวจสอบ Delivery PCS รอบสุดท้ายก่อนปิดคำขอ</p></div>')
  }
  if(viewing==='review')$('content').insertAdjacentHTML('beforeend','<div class="actions"><b>'+esc(form.id)+' • '+esc(form.state)+'</b>'+(canApprove(form.state)?btn('Reject','decide(false)','black')+btn('Approve','decide(true)'):btn('Submit','decide(true)'))+'</div>')
- if(form.state==='Waiting BE')stockReview(form)
+ if(isStockStep(form.state))stockReview(form)
+ if(form.state===finalBE&&viewing==='review')$('selection').insertAdjacentHTML('beforeend','<p>BE Final Stock Review • ตรวจสอบ Delivery PCS แล้วกด Submit เพื่อปิดคำขอและแสดง Email preview</p>')
  return
 }
 form.type=v('itemType')
@@ -412,7 +415,7 @@ function review(i){
  if(records[i].state.startsWith('Waiting'))view(i,'review')
 }
 function stockReview(x){
- const editable=viewing==='review'&&x.state==='Waiting BE'
+ const editable=viewing==='review'&&isStockStep(x.state)
  const needs=x.stock?.needs||x.items||{}
  const body=Object.entries(needs).map(([k,n])=>{
   const requested=x.requested?.[k]??n
@@ -439,7 +442,7 @@ function checkStock(){
   const pcs=input?shipped(k,+qty):form.stock?.delivery?.[k]??shipped(k,+qty)
   delivery[k]=pcs
   $('amount'+k).innerHTML=caseAmount(k,pcs)
-  out.textContent=form.state==='Waiting BE'?pcs/pack[k]:pcs+' PCS'+(pcs%pack[k]?'':' / '+pcs/pack[k]+' CS')
+  out.textContent=isStockStep(form.state)?pcs/pack[k]:pcs+' PCS'+(pcs%pack[k]?'':' / '+pcs/pack[k]+' CS')
   result.innerHTML=pcs>=n?'<b class="good">Full</b>':'<b class="wait">Short '+(n-pcs)+' PCS</b>'
  }
  const count=Object.keys(needs).length,ready=Object.keys(delivery).length,ok=count>0&&ready===count&&valid
@@ -456,13 +459,14 @@ function decide(yes){
   return backToList()
  }
  if(yes===false&&!canApprove(x.state))return
- if(x.state==='Waiting BE'){
+ if(isStockStep(x.state)){
    const stock=checkStock()
    if(!stock.valid||yes===true&&!stock.ok)return alert('กรุณาตรวจสอบจำนวนสต็อกให้ครบทุก SKU')
    if(JSON.stringify(x.stock)!==JSON.stringify(form.stock))return alert('มีการเปลี่ยนแปลงผลตรวจ กรุณาเปิด Review ใหม่')
    const updated={...x,stock:{needs:stock.needs,confirmed:stock.confirmed,delivery:stock.delivery,checkedAt:new Date().toISOString()}}
    if(yes===true){
-    updated.state=waiting[0]
+    updated.state=x.state===finalBE?'Complete':waiting[0]
+    if(x.state===finalBE)updated.sentAt=new Date().toISOString()
     updated.requested=x.requested||stock.needs
     updated.items=Object.fromEntries(Object.entries(stock.delivery).filter(([,n])=>n>0))
     updated.value=total(updated.items)
@@ -473,6 +477,7 @@ function decide(yes){
    try{persist()}catch(e){records[i]=x;return alert('บันทึกไม่สำเร็จ')}
    if(yes===null){form={...updated};$('stockCount').textContent+=' • บันทึกแล้ว';return}
    backToList()
+   if(x.state===finalBE)scMail.show(updated)
    $('content').insertAdjacentHTML('afterbegin','<p class="basket" role="status">'+esc(updated.id)+' • '+state(updated.state)+'</p>')
    return
  }
@@ -484,7 +489,12 @@ function decide(yes){
   }
  }
  if(yes===false)x.rejectedAt=x.state
- if(scReview()&&yes)x.sentAt=new Date().toISOString()
+ if(scReview()&&yes){
+  x.scSubmittedAt=new Date().toISOString()
+  x.initialStock=x.stock||{needs:{...x.items},delivery:{...x.items}}
+  x.stock={...x.initialStock,confirmed:{...x.items}}
+  for(const k of Object.keys(x.stock.needs||{}))x.stock.confirmed[k]??=0
+}
  const route=x.addressChanged?['Waiting ASM','Waiting BE',...waiting]:waiting
  const stage=route.indexOf(x.state)
  if(stage<0)return
@@ -495,12 +505,12 @@ function decide(yes){
 
  backToList()
  if(notifySC)scMail.showApproval(x)
- else if(x.sentAt)scMail.show(x)
+ 
  $('content').insertAdjacentHTML('afterbegin','<p role="status" class="basket">'+esc(x.id)+' • '+state(x.state)+'</p>')
 }
 function progress(x){
  const rejected=x.state==='Reject'
- const be=x.addressChanged||x.state==='Draft'||x.state==='Waiting BE'||!!x.stock
+ const be=x.addressChanged||x.state==='Draft'||isStockStep(x.state)||!!x.stock
  const roles=x.addressChanged?['ASM','BE',...workflowRoles]:be?['BE',...workflowRoles]:x.rejectedAt==='Waiting ASM'?['ASM',...workflowRoles]:workflowRoles
  const stockStep=roles.indexOf('BE')+1
  const labels=[requestType(x),...roles,'Complete']
@@ -513,7 +523,7 @@ function progress(x){
  }
  return '<div class="track" style="overflow-x:auto" aria-label="Request progress">'+labels.map((label,i)=>{
  const cls=i>index?'later':i!==index?'':rejected?'rejected':x.state==='Complete'?'':'now'
- return '<span class="node '+cls+'" style="min-width:75px"><i>'+(i===0?'•':label==='Complete'?'✓':label==='SC'?'SC':be&&i===stockStep?'BE':x.addressChanged&&i===1?'ASM':be?i-stockStep:i)+'</i><b>'+esc(be&&i===stockStep?(rejected&&index===stockStep?'Stock · Reject':'Stock Review'):x.addressChanged&&i===1?(rejected&&index===1?'Address · Reject':'Address Review'):label==='SC'?'Submit':label)+'</b></span>'
+ return '<span class="node '+cls+'" style="min-width:75px"><i>'+(i===0?'•':label==='Complete'?'✓':label==='SC'?'SC':label==='BE Final'?'BE':be&&i===stockStep?'BE':x.addressChanged&&i===1?'ASM':be?i-stockStep:i)+'</i><b>'+esc(be&&i===stockStep?(rejected&&index===stockStep?'Stock · Reject':'Stock Review'):x.addressChanged&&i===1?(rejected&&index===1?'Address · Reject':'Address Review'):label==='SC'?'Submit':label==='BE Final'?'Final Stock Review':label)+'</b></span>'
  }).join('')+'</div>'
 }
 function periodFilters(){
