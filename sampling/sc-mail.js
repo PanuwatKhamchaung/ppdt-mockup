@@ -24,7 +24,7 @@ const scMail=(()=>{
  function showApproval(record){
   const x=record.wl3Mail
   const mail={to:'SC',from:'WL3',subject:'[UFS] '+x.id+' / WL3 approved - Stock Requisition',body:[
-   'เรียนทีม SC','WL3 อนุมัติคำขอ '+x.id+' แล้ว กรุณาตรวจสอบใบขอเบิกสินค้าที่แนบและปรับรายการหากจำเป็นก่อนส่งต่อให้ Receiver','',
+   'เรียนทีม SC','WL3 อนุมัติคำขอ '+x.id+' แล้ว กรุณาตรวจสอบใบขอเบิกสินค้าที่แนบก่อนกด Submit เพื่อส่งต่อให้ Receiver','',
    'ลูกค้า '+x.customer,'ที่อยู่จัดส่ง '+(x.address||'–'),'วันที่ต้องการรับสินค้า '+date(x.due),
    x.items?'จำนวน '+units(x.items)+' PCS':x.detail,'ยอดรวม '+baht(x.value)
   ].join('\n')}

@@ -5,7 +5,7 @@
 <div class="lookup"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><input type="search" id="menuQuery" placeholder="Search menu" aria-label="Search menu"></div>
 <h3>Sampling</h3><nav id="nav"></nav>
 <button onclick="logout()"><svg viewBox="0 0 24 24"><path d="M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5"/></svg>Logout</button></aside><main id="app"></main><dialog id="pop"></dialog>
-<script src="jszip.min.js"></script><script src="pdf-lib.min.js"></script><script src="sc-mail.js"></script><script src="requisition.js?v=a4print15"></script>
+<script src="jszip.min.js"></script><script src="pdf-lib.min.js"></script><script src="sc-mail.js?v=sc16"></script><script src="requisition.js?v=sc16"></script>
 <script>
 const $=id=>document.getElementById(id),v=id=>$(id).value.trim(),esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),baht=n=>'฿'+n.toLocaleString('en-US',{maximumFractionDigits:2}),date=s=>s?new Date(s+'T12:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}).replaceAll(' ','-'):'–'
 const titles=['Sample & Premium Request','Request Information','Select SKU & Quantity','Budget Check','Request Status','Team Summary','ASM Drill-Down'],paths=['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M4 20q0-8 8-8t8 8M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0','M3 3h18v18H3z M8 8h8v8H8z','M3 5h18v14H3z M3 10h18M6 15h6','M4 3h16v18H4z M8 8h8M8 12h8M8 16h5','M3 20h18M6 17V9m6 8V4m6 13v-6','M12 3v8M4 16v-5h16v5M12 11v5M2 16h4v4H2zM10 16h4v4h-4zM18 16h4v4h-4z']
@@ -324,7 +324,6 @@ cascade();if(!viewing&&form.r>=activeCount)$('selection').previousElementSibling
  if(form.wl3Mail)$('content').insertAdjacentHTML('beforeend','<div class="actions">'+btn('WL3 → SC Email preview','reopenApprovalEmail()','secondary')+'</div>')
  if(form.sentAt)$('content').insertAdjacentHTML('beforeend','<div class="actions">'+btn('Email preview','reopenEmail()','black')+'</div>')
  if(scReview()){
-  scPreview()
   $('content').insertAdjacentHTML('beforeend','<div class="control"><b>SC Submit • จำลองการส่งอีเมล 3 ฉบับ</b><p>Receiver · Service Infinity · CD / '+esc(form.cd)+'</p><small>แต่ละฉบับแนบใบขอเบิกสินค้า PDF 1 ไฟล์</small></div>')
  }
  if(viewing==='review')$('content').insertAdjacentHTML('beforeend','<div class="actions"><b>'+esc(form.id)+' • '+esc(form.state)+'</b>'+(canApprove(form.state)?btn('Reject','decide(false)','black')+btn('Approve','decide(true)'):btn('Submit','decide(true)'))+'</div>')
@@ -351,80 +350,19 @@ function removeDraft(i){if(records[i].state=='Draft'&&confirm('Delete '+records[
 let quantities={}
 function reopenApprovalEmail(){scMail.showApproval(form)}
 function reopenEmail(){scMail.show(form)} function scReview(){return current===1&&viewing==='review'&&form.state==='Waiting SC'}
-function exactSC(){return scReview()&&!!form.stock?.confirmed}
-function scBalance(){return allocated()-used(form.id)-amount(basket)}
-function scSummary(){
- const left=scBalance()
- return '<p>Saved value <b>'+baht(form.value)+'</b></p><p class="'+(left<0?'bad':'good')+'">ASM balance after changes: '+baht(left)+'</p>'
-}
-function scQuantities(){
- const result={...form.items}
- for(const k of Object.keys(result)){
-  const raw=form.scQty?.[k]??form.stock?.confirmed?.[k]??form.requested?.[k]
-  if(raw!=null&&shipped(k,raw)===result[k])result[k]=raw
- }
- return result
-}
-function scPreview(saved=false){
- basket=scQuantities()
- const keys=Object.keys({...form.stock?.needs,...form.items})
- const rows=keys.map(k=>{
-  const limit=form.stock?.delivery?.[k]??99999
-  const input='<input class="qty" type="number" readonly required min="0" max="'+limit+'" step="1" aria-label="Delivery PCS '+esc(products[k][0])+'" data-sc-key="'+k+'" value="'+(basket[k]??0)+'" oninput="updateSC()">'
-  return [products[k][0],esc(products[k][1]),form.requested?.[k]??'–',input,unitPriceLabel(k),baht(products[k][3]*pack[k]),pack[k],'<span id="scCases'+k+'"></span>','<b id="scAmount'+k+'"></b>']
- })
- $('selection').innerHTML='<div class="actions"><span role="status" id="scStatus"></span>'+ (rows.length?btn('Edit SKU','editSC(this)','secondary'):'') +'</div>'+
- (rows.length?table(['SKU','Product Name','Requester PCS','Delivery PCS','฿ / PCS','฿ / CS','PCS / CS','CS','ยอดรวม (฿)'],rows)+
- '<p class="row" id="scTotal"></p><div class="actions" id="scEditActions" style="display:none">'+btn('Cancel','scPreview()','secondary')+btn('Save changes','decide(null)')+'</div>':'<p class="wait">ไม่มีข้อมูล SKU ในคำขอนี้</p>')
- updateSC()
- if(saved)$('scStatus').textContent='บันทึกแล้ว • Waiting SC'
-}
-function editSC(button){
- if(!scReview())return
- if(!$('scEditActions'))return
- for(const field of document.querySelectorAll('#selection [data-sc-key]'))field.readOnly=false
- button.remove()
- $('scEditActions').style.display=''
- updateSC()
- document.querySelector('#selection [data-sc-key]').focus()
-}
-function updateSC(validate=false){
- const next={}
- let invalid
- for(const el of document.querySelectorAll('#selection [data-sc-key]')){
-  const k=el.dataset.scKey,ok=el.validity.valid,n=+el.value,pcs=shipped(k,n)
-  if(!ok)invalid??=el
-  else if(n)next[k]=n
-  $('scCases'+k).textContent=ok?cases(k,n)+' ('+pcs+' PCS)':'–'
-  $('scAmount'+k).textContent=ok?baht(products[k][3]*pcs):'–'
- }
- $('scStatus').textContent=invalid?'กรุณากรอกจำนวนเต็ม 0–'+invalid.max+' PCS':document.querySelector('#selection [data-sc-key]:read-only')?'กด Edit SKU เพื่อแก้ไข Delivery PCS':'แก้ไข Delivery PCS ได้ • ปัดขึ้นเต็มลัง'
- $('scStatus').className=invalid?'bad':''
- if($('scTotal'))$('scTotal').textContent=invalid?'–':units(fullCases(next))+' PCS • Total Request '+baht(amount(next))
- if(invalid){if(validate)invalid.reportValidity();return false}
- basket=next
- return true
-}
-function resetSC(){basket=scQuantities();sku()}
-function scActions(){
- return '<div class="actions"><span role="status" id="scNotice"></span>'+btn('Cancel','scPreview()','black')+btn('Reset changes','resetSC()','secondary')+btn('Save changes','decide(null)')+'</div>'
-}
-function sku(){if(scReview())return scPreview();quantities={...basket}
+function sku(){if(viewing)return;quantities={...basket}
 $('selection').innerHTML='<div class="filters">'+btn('Search','findProducts()')+btn('Add Selected','addSelected()')+'</div><div class="split"><div><input class="search" id="query" placeholder="Enter SKU code or product name" oninput="findProducts()"><div id="products"></div></div><div class="basket"><h3>REQUEST BASKET</h3><div id="cart"></div></div></div><div class="actions">'+btn('Clear','fresh()','black')+btn('Save Draft','commit(true)')+'</div>'
-if(scReview()){
- $('selection').querySelector('.actions').outerHTML=scActions()
- if(!form.items)$('selection').insertAdjacentHTML('afterbegin','<p class="wait">ไม่มีรายละเอียด SKU เดิม • '+esc(details(form))+' • '+baht(form.value)+' — กรอกสินค้าทั้งหมดหากต้องการเปลี่ยนรายการ</p>')
-}
+
 $('itemType').onchange=()=>{if(!units(basket)||confirm('Clear basket and switch item type?')){basket={};form.type=v('itemType');sku()}else $('itemType').value=form.type};findProducts();cart()}
 function findProducts(){visible=products.map((_,i)=>i).filter(i=>{let x=products[i];return skuActive(i)&&itemGroup(i)===form.type&&x.slice(0,2).join(' ').toLowerCase().includes(v('query').toLowerCase())})
-$('products').innerHTML=table(['✓','SKU','Product Name','฿ / PCS','฿ / CS','PCS / CS',scReview()?'Delivery PCS':'Qty (PCS)','Add'],visible.map(i=>{let x=products[i];return ['<input type="checkbox" id="c'+i+'" '+(quantities[i]?'checked':'')+' onchange="quantities['+i+']=this.checked?(quantities['+i+']||1):0;this.closest(\'tr\').querySelector(\'.qty\').value=quantities['+i+'];syncQty()">',x[0],x[1],unitPriceLabel(i),baht(x[3]*pack[i]),pack[i],'<input class="qty" type="number" min="0" max="99999" id="q'+i+'" value="'+(quantities[i]||0)+'" oninput="quantities['+i+']=+this.value;document.getElementById(\'c'+i+'\').checked=+this.value>0;if(this.validity.valid)syncQty()">',btn('＋','add('+i+')','link')]}))}
+$('products').innerHTML=table(['✓','SKU','Product Name','฿ / PCS','฿ / CS','PCS / CS','Qty (PCS)','Add'],visible.map(i=>{let x=products[i];return ['<input type="checkbox" id="c'+i+'" '+(quantities[i]?'checked':'')+' onchange="quantities['+i+']=this.checked?(quantities['+i+']||1):0;this.closest(\'tr\').querySelector(\'.qty\').value=quantities['+i+'];syncQty()">',x[0],x[1],unitPriceLabel(i),baht(x[3]*pack[i]),pack[i],'<input class="qty" type="number" min="0" max="99999" id="q'+i+'" value="'+(quantities[i]||0)+'" oninput="quantities['+i+']=+this.value;document.getElementById(\'c'+i+'\').checked=+this.value>0;if(this.validity.valid)syncQty()">',btn('＋','add('+i+')','link')]}))}
 function add(i){let q=+$('q'+i).value;if(!Number.isInteger(q)||q<0||q>99999)return alert('Enter a whole number from 0 to 99999.');if(!q&&!basket[i])q=1;if(q)basket[i]=q;else delete basket[i];quantities[i]=q;$('q'+i).value=q;$('c'+i).checked=!!q;cart()}
 function addSelected(){let ids=visible.filter(i=>$('c'+i).checked);if(!ids.length)return alert('Select a product first.');ids.forEach(add)}
 function drop(i){delete basket[i];delete quantities[i];findProducts();cart()}
 function cart(){
  if($('scNotice'))$('scNotice').textContent=''
 
- $('cart').innerHTML='<small>ปัดขึ้นเต็มลังต่อ SKU • คิดราคาตามจำนวนจัดส่ง</small>'+table(['Product','PCS → CS','Value',''],Object.entries(basket).map(([k,q])=>[products[k][1],q+' → '+cases(k,q)+' CS<br><small>'+shipped(k,q)+' PCS</small>',baht(products[k][3]*shipped(k,q)),btn('×','drop('+k+')','link')]))+'<p>Requested · '+units(basket)+' PCS</p><p>Delivery · <b>'+caseCount(basket)+' CS / '+units(fullCases(basket))+' PCS</b></p><p class="row">Total Request <b class="right">'+baht(amount(basket))+'</b></p>'+(scReview()?scSummary():btn('Continue','checkCart()'))
+ $('cart').innerHTML='<small>ปัดขึ้นเต็มลังต่อ SKU • คิดราคาตามจำนวนจัดส่ง</small>'+table(['Product','PCS → CS','Value',''],Object.entries(basket).map(([k,q])=>[products[k][1],q+' → '+cases(k,q)+' CS<br><small>'+shipped(k,q)+' PCS</small>',baht(products[k][3]*shipped(k,q)),btn('×','drop('+k+')','link')]))+'<p>Requested · '+units(basket)+' PCS</p><p>Delivery · <b>'+caseCount(basket)+' CS / '+units(fullCases(basket))+' PCS</b></p><p class="row">Total Request <b class="right">'+baht(amount(basket))+'</b></p>'+btn('Continue','checkCart()')
 }
 function checkCart(){if(!readRequest())return;if(!allocated()){$('asm').focus();return alert('ยังไม่ได้ตั้งงบ '+form.asm+' สำหรับ '+periodKey()+' ใน Master List → Budget')}if(!units(basket))return alert('Add products to the basket.');go(3)}
 function metrics(a){return '<div class="metrics">'+a.map(([k,v])=>'<div>'+k+'<strong>'+v+'</strong></div>').join('')+'</div>'}
@@ -538,20 +476,11 @@ function decide(yes){
    $('content').insertAdjacentHTML('afterbegin','<p class="basket" role="status">'+esc(updated.id)+' • '+state(updated.state)+'</p>')
    return
  }
- if(yes===null&&!scReview())return
+ if(yes===null||(scReview()&&yes!==true))return
  const previous={...x}
  if(scReview()&&yes!==false){
   if(JSON.stringify(form.items)!==JSON.stringify(x.items)||form.value!==x.value){
    alert('รายการถูกแก้ไขแล้ว กรุณาเปิด Review ใหม่');return backToList()
-  }
-  if($('cart')?!syncQty():!updateSC(true))return
-  if(!units(basket)&&!(exactSC()&&!units(form.stock.confirmed)))return alert('กรุณาเลือกสินค้าอย่างน้อย 1 ชิ้น')
-  if(units(basket)||exactSC()){
-   if(scBalance()<0)return alert('ยอดที่แก้ไขเกินงบ ASM')
-   if(exactSC()){
-    if(Object.entries(basket).some(([k,q])=>shipped(k,q)>(x.stock.delivery?.[k]??x.stock.available?.[k]??Infinity)))return alert('จำนวนเกินยอดที่ BE ยืนยัน')
-    x.scQty={...basket};x.items=fullCases(basket);x.value=amount(basket)
-   }else{x.requested={...basket};x.items=fullCases(basket);x.value=amount(basket)}
   }
  }
  if(yes===false)x.rejectedAt=x.state
@@ -559,13 +488,11 @@ function decide(yes){
  const route=x.addressChanged?['Waiting ASM','Waiting BE',...waiting]:waiting
  const stage=route.indexOf(x.state)
  if(stage<0)return
- if(yes!==null)x.state=yes?(route[stage+1]||'Complete'):'Reject'
+ x.state=yes?(route[stage+1]||'Complete'):'Reject'
  const notifySC=yes===true&&previous.state==='Waiting WL3'&&x.state==='Waiting SC'
  if(notifySC)x.wl3Mail={...x,sentAt:new Date().toISOString(),address:x.address||defaultAddress(x.r,x.customer)}
  try{persist()}catch(e){records[records.indexOf(x)]=previous;alert('บันทึกไม่สำเร็จ กรุณาลองอีกครั้ง');return}
- if(yes===null){
-  form={...x};scPreview(true);return
- }
+
  backToList()
  if(notifySC)scMail.showApproval(x)
  else if(x.sentAt)scMail.show(x)
