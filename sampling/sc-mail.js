@@ -22,10 +22,10 @@ const scMail=(()=>{
  }
  const messages=x=>['WH','Service Infinity'].map((to,i)=>({
   to,mailbox:['wh','service-infinity'][i],
-  subject:'[UFS Sampling] '+x.id+' | '+['Prepare stock','Arrange delivery'][i],
+  subject:'[UFS Sampling] '+x.id+' | Closed to WH and Service Infinity',
   body:[
    'เรียน '+to,'',
-   'Please check the attached requisition',
+   'Please review and check the attached requisition',
    ...mailDetails(x,['wh','delivery'][i])
   ].join('\n')
  }))
@@ -56,7 +56,7 @@ const scMail=(()=>{
   const count=Object.values(x.items||{}).filter(n=>n>0).length
   return '<div lang="en" style="background:#fff;font:14px/1.5 Arial,Tahoma,sans-serif;color:#202f4a;text-align:left;white-space:normal">'+
    '<div style="background:#202e50;border-left:5px solid #fb853f;border-radius:10px;padding:17px 20px;color:white"><div style="font:bold 11px Arial;color:#ffbd8e;letter-spacing:1.6px">UFS &nbsp; / &nbsp; SAMPLING</div><div style="font:bold 22px Arial;margin-top:7px">Stock requisition &nbsp;·&nbsp; '+esc(x.id)+'</div></div>'+
-   '<div style="padding:17px 2px"><b>Dear '+esc(to)+',</b><div style="margin:6px 0 13px">Please '+(attachmentOnly?'check the attached requisition':esc(instruction.replace(/^to /,'')))+'</div>'+
+   '<div style="padding:17px 2px"><b>Dear '+esc(to)+',</b><div style="margin:6px 0 13px">Please '+(attachmentOnly?'review and check the attached requisition':esc(instruction.replace(/^to /,'')))+'</div>'+
    (attachmentOnly?'':'<a style="display:inline-block;background:#bc460c;border:10px solid #bc460c;border-width:10px 18px;border-radius:8px;font:bold 14px Arial;color:#fff;text-decoration:none" target="_blank" rel="noopener" href="'+esc(href)+'">Open request &nbsp;→</a>')+'</div>'+
    '<table '+layout+'><tr>'+tile('Required date',fields[10][1])+tile('Packed quantity',x.items?pieces+' PCS / '+cases+' CS':'—')+tile('Total request',money(x.value))+'</tr></table>'+
    '<table '+layout+'><tr>'+group('Requester',field(0)+field(4)+field(1)+field(2)+field(3))+group('Delivery details',field(7)+field(8)+(x.addressChanged?'<div style="background:#fff0dc;padding:6px">'+field(9)+'</div>':field(9))+field(6))+'</tr></table>'+
