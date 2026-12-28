@@ -156,6 +156,7 @@ function addressFilters(scope=[]){
 function masterPage(i,query='',skuType=all,scope=[]){
  if(viewing){viewing=false;form={};basket={}}
  current=7;masterIndex=i;titles[7]=masterNames[i];layout(7);window.scrollTo(0,0)
+ if(i===6)return samplingRecipients.render()
  $('pageTools').innerHTML=btn('Add','openMaster()')
  $('content').innerHTML=(i===5?windowLabel():'')+'<div class="row masterTools"><input type="search" class="search" id="masterSearch" placeholder="Search '+masterNames[i]+'" aria-label="Search '+masterNames[i]+'" oninput="masterRows()"><b id="masterCount"></b><span role="status" class="good" id="masterNotice"></span></div><div id="masterRows"></div>'
  if(i===1){

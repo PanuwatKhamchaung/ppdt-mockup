@@ -1,3 +1,50 @@
+const samplingRecipients=(()=>{
+ const key='ufsSampling.emailSetup.v1'
+ const groups=[['wh','WH'],['service-infinity','Service Infinity']]
+ const list=value=>[...new Set(value.split(/[,;]/).map(s=>s.trim()).filter(Boolean))]
+ function valid(s){
+  const input=document.createElement('input')
+  input.type='email';input.value=s
+  return s.length<=254&&!/[\r\n]/.test(s)&&input.value===s&&input.validity.valid
+ }
+ function read(id){
+  const defaults={to:[id+'@example.invalid'],cc:[]}
+  try{
+   const data=JSON.parse(localStorage.getItem(key)||'{}')[id]
+   if(data&&data.to.length&&[data.to,data.cc].every(a=>Array.isArray(a)&&a.every(v=>typeof v==='string'&&valid(v))))return data
+  }catch{}
+  return defaults
+ }
+ function render(){
+  $('content').innerHTML='<form id="routing"><div class="control"><b>BE Final • Email recipients</b><p>แยกผู้รับใบเบิกตามทีม ใส่ได้หลายอีเมลโดยคั่นด้วย , หรือ ;</p><small>บันทึกในเบราว์เซอร์นี้เท่านั้น ใช้ใน Email Preview และไฟล์ .eml ไม่มีการส่งอีเมลจริง</small></div>'+
+   groups.map(([id,title])=>{
+    const data=read(id)
+    return '<h3>'+title+'</h3><div class="filters">'+['to','cc'].map(field=>'<label>'+ (field==='to'?'To *':'Cc (optional)')+'<input type="text" inputmode="email" autocomplete="off" '+(field==='to'?'required ':'')+'id="'+id+'-'+field+'" placeholder="name@example.com" value="'+esc(data[field].join(', '))+'"></label>').join('')+'</div>'
+   }).join('')+'<div class="actions"><span id="routeInfo" role="status"></span><button type="reset" class="secondary">Cancel</button><button type="submit">Save</button></div></form>'
+  const form=$('routing'),info=$('routeInfo')
+  form.oninput=form.onreset=()=>{info.textContent=''}
+  form.onsubmit=e=>{
+   e.preventDefault()
+   const result={}
+   info.className='bad'
+   for(const [id,title] of groups){
+    const to=list(v(id+'-to')),cc=list(v(id+'-cc'))
+    for(const [field,emails] of [['to',to],['cc',cc]]){
+     if((field==='to'&&!emails.length)||emails.some(a=>!valid(a))){
+      info.textContent=title+' • กรุณาตรวจสอบอีเมล '+field.toUpperCase();$(id+'-'+field).focus();return
+     }
+    }
+    result[id]={to,cc:cc.filter(a=>!to.includes(a))}
+   }
+   try{localStorage.setItem(key,JSON.stringify(result))}catch{info.textContent='บันทึกไม่สำเร็จ กรุณาตรวจสอบสิทธิ์จัดเก็บข้อมูล';return}
+   for(const [id] of groups)for(const field of ['to','cc']){
+    const el=$(id+'-'+field);el.defaultValue=el.value=result[id][field].join(', ')
+   }
+   info.className='good';info.textContent='บันทึก Email Setup แล้ว'
+  }
+ }
+ return {read,render}
+})()
 // Local-only SC outbox. No external mail transport.
 const scMail=(()=>{
  async function files(x){return [{name:x.id+'_Stock_Requisition.pdf',mime:'application/pdf',data:await requisitionPDF(x)}]}
@@ -21,7 +68,7 @@ const scMail=(()=>{
   ]
  }
  const messages=x=>['WH','Service Infinity'].map((to,i)=>({
-  to,mailbox:['wh','service-infinity'][i],
+  recipients:samplingRecipients.read(['wh','service-infinity'][i]),to,mailbox:['wh','service-infinity'][i],
   subject:'[UFS Sampling] '+x.id+' - Closed to WH and Service Infinity',
   body:[
    'เรียน '+to,'',
@@ -77,7 +124,7 @@ const scMail=(()=>{
  const encode=s=>btoa(Array.from(new TextEncoder().encode(s),n=>String.fromCharCode(n)).join(''))
  function eml(m,files,x){
   const boundary='ufs_'+x.id
-  return ['X-Unsent: 1',m.from?'From: WL3 <wl3@example.invalid>':'From: UFS Demo <'+(x.scSubmittedAt?'be':'sc')+'@example.invalid>','To: =?UTF-8?B?'+encode(m.to.replace(' • ',' - '))+'?= '+(m.from?'<sc@example.invalid>':'<'+m.mailbox+'@example.invalid>'),'Subject: '+m.subject,'Date: '+new Date(x.sentAt).toUTCString(),'MIME-Version: 1.0','Content-Type: multipart/mixed; boundary="'+boundary+'"','','--'+boundary,'Content-Type: multipart/alternative; boundary="alt_'+boundary+'"','','--alt_'+boundary,'Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64','',wrap(encode(m.body)),'--alt_'+boundary,'Content-Type: text/html; charset=UTF-8','Content-Transfer-Encoding: base64','',wrap(encode(messageHtml(m,x))),'--alt_'+boundary+'--',...files.flatMap(f=>['--'+boundary,'Content-Type: '+f.mime,'Content-Disposition: attachment; filename="'+f.name+'"','Content-Transfer-Encoding: base64','',wrap(f.data)]),'--'+boundary+'--',''].join('\r\n')
+  return ['X-Unsent: 1',m.from?'From: WL3 <wl3@example.invalid>':'From: UFS Demo <'+(x.scSubmittedAt?'be':'sc')+'@example.invalid>','To: '+(m.from?'SC <sc@example.invalid>':m.recipients.to.join(', ')),...(m.recipients?.cc.length?['Cc: '+m.recipients.cc.join(', ')]:[]),'Subject: '+m.subject,'Date: '+new Date(x.sentAt).toUTCString(),'MIME-Version: 1.0','Content-Type: multipart/mixed; boundary="'+boundary+'"','','--'+boundary,'Content-Type: multipart/alternative; boundary="alt_'+boundary+'"','','--alt_'+boundary,'Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64','',wrap(encode(m.body)),'--alt_'+boundary,'Content-Type: text/html; charset=UTF-8','Content-Transfer-Encoding: base64','',wrap(encode(messageHtml(m,x))),'--alt_'+boundary+'--',...files.flatMap(f=>['--'+boundary,'Content-Type: '+f.mime,'Content-Disposition: attachment; filename="'+f.name+'"','Content-Transfer-Encoding: base64','',wrap(f.data)]),'--'+boundary+'--',''].join('\r\n')
  }
  function download(name,blob){
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
@@ -92,7 +139,7 @@ const scMail=(()=>{
  function show(x,mailList=messages(x),makeFiles=files,title=(x.scSubmittedAt?'BE':'SC')+' → WH, Service Infinity'){
   pop.style.width='1180px';pop.addEventListener('close',()=>{pop.style.width=''},{once:true})
   pop.oncancel=null
-  pop.innerHTML='<div class="row"><h2>'+title+' • Email preview</h2><button class="right black" onclick="pop.close()">Close</button></div><p class="wait">จำลองการส่งเท่านั้น • ยังไม่ได้ส่งอีเมลจริง</p><p>'+esc(x.id)+' • '+new Date(x.sentAt).toLocaleString('th-TH')+'</p><h3>เอกสารแนบ • ใบขอเบิกสินค้า (PDF)</h3><div class="row" id="attachments">Preparing files…</div>'+mailList.map((m,i)=>'<details '+(i===0?'open':'')+'><summary>'+ (i+1)+'. '+esc(m.to)+'</summary><b>'+esc(m.subject)+'</b>'+messageHtml(m,x)+'<button class="secondary" disabled>Download email (.eml)</button></details>').join('')
+  pop.innerHTML='<div class="row"><h2>'+title+' • Email preview</h2><button class="right black" onclick="pop.close()">Close</button></div><p class="wait">จำลองการส่งเท่านั้น • ยังไม่ได้ส่งอีเมลจริง</p><p>'+esc(x.id)+' • '+new Date(x.sentAt).toLocaleString('th-TH')+'</p><h3>เอกสารแนบ • ใบขอเบิกสินค้า (PDF)</h3><div class="row" id="attachments">Preparing files…</div>'+mailList.map((m,i)=>'<details '+(i===0?'open':'')+'><summary>'+ (i+1)+'. '+esc(m.to)+'</summary>'+(m.recipients?'<p style="overflow-wrap:anywhere"><b>To</b> '+esc(m.recipients.to.join(', '))+(m.recipients.cc.length?'<br><b>Cc</b> '+esc(m.recipients.cc.join(', ')):'')+'</p>':'')+'<b>'+esc(m.subject)+'</b>'+messageHtml(m,x)+'<button class="secondary" disabled>Download email (.eml)</button></details>').join('')
   pop.showModal()
   const container=$('attachments'),buttons=pop.querySelectorAll('details button')
   makeFiles(x).then(attachments=>{

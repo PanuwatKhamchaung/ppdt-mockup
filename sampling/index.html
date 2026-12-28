@@ -5,7 +5,7 @@
 <div class="lookup"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><input type="search" id="menuQuery" placeholder="Search menu" aria-label="Search menu"></div>
 <h3>Sampling</h3><nav id="nav"></nav>
 <button onclick="logout()"><svg viewBox="0 0 24 24"><path d="M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5"/></svg>Logout</button></aside><main id="app"></main><dialog id="pop"></dialog>
-<script src="jszip.min.js"></script><script src="pdf-lib.min.js"></script><script src="sc-mail.js?v=subject34"></script><script src="approval-history.js?v=fold22"></script><script src="requisition.js?v=print19"></script>
+<script src="jszip.min.js"></script><script src="pdf-lib.min.js"></script><script src="sc-mail.js?v=setup36"></script><script src="approval-history.js?v=fold22"></script><script src="requisition.js?v=print19"></script>
 <script>
 const $=id=>document.getElementById(id),v=id=>$(id).value.trim(),esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),baht=n=>'฿'+n.toLocaleString('en-US',{maximumFractionDigits:2}),date=s=>s?new Date(s+'T12:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}).replaceAll(' ','-'):'–'
 const titles=['Sample & Premium Request','Request Information','Select SKU & Quantity','Budget Check','Request Status','Team Summary','ASM Drill-Down'],paths=['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M4 20q0-8 8-8t8 8M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0','M3 3h18v18H3z M8 8h8v8H8z','M3 5h18v14H3z M3 10h18M6 15h6','M4 3h16v18H4z M8 8h8M8 12h8M8 16h5','M3 20h18M6 17V9m6 8V4m6 13v-6','M12 3v8M4 16v-5h16v5M12 11v5M2 16h4v4H2zM10 16h4v4h-4zM18 16h4v4h-4z']
@@ -559,7 +559,7 @@ $('report').innerHTML=(drill?'<h3>'+([v('gsm'),v('rsm'),v('asm')].filter(n=>n!==
 function toggleTeam(i){if(expanded.has(i))expanded.delete(i);else expanded.add(i);reportRows()}
 function openTeam(i){expanded=new Set([i]);go(6)}
 function repDetail(r,i){shown=pool.filter(x=>x.r==r&&asmOf(x)===reportASMs[i]);$('repDetails').innerHTML='<h3>'+reportASMs[i]+' • '+esc(sales[r])+' • Request Status</h3>'+btn('Export Detail','exportList(true)')+(month!='October'?list(shown,2):table(['Request Number','Customer','Request Type','Status','Request Date','Value'],shown.map(x=>[x.id,x.customer,requestType(x),state(x.state),date(x.day),baht(x.value)])));$('repDetails').scrollIntoView({behavior:'smooth'})}
-const masterNames=['Requester Type','Budget','Type','SKU','Default Address','Request Period']
+const masterNames=['Requester Type','Budget','Type','SKU','Default Address','Request Period','Email Setup']
 glyphs.master='M3 4h18v16H3zM3 9h18M3 14h18M9 9v11'
 let masterIndex=0,masterData
 function masterNav(p){
@@ -579,7 +579,7 @@ function filterMenu(open){
 }
 </script>
 <script src="sampling-catalog.js"></script>
-<script src="master-list.js?v=sku5"></script>
+<script src="master-list.js?v=setup36"></script>
 <script src="master-excel.js?v=sku5"></script>
 <script>go(4)
 const linkedRequest=new URLSearchParams(location.search).get('request')
