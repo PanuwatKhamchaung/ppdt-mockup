@@ -22,7 +22,7 @@ const scMail=(()=>{
  }
  const messages=x=>['WH','Service Infinity'].map((to,i)=>({
   to,mailbox:['wh','service-infinity'][i],
-  subject:'[UFS Sampling] '+x.id+' | Closed to WH and Service Infinity',
+  subject:'[UFS Sampling] '+x.id+' - Closed to WH and Service Infinity',
   body:[
    'เรียน '+to,'',
    'Please review and check the attached requisition',
@@ -84,7 +84,7 @@ const scMail=(()=>{
  }
  function showApproval(record){
   const x=record.wl3Mail
-  const mail={to:'SC',from:'WL3',subject:'[UFS Sampling] '+x.id+' | Waiting SC | WL3 approved',body:[
+  const mail={to:'SC',from:'WL3',subject:'[UFS Sampling] '+x.id+' - Waiting SC (WL3 approved)',body:[
    'เรียนทีม SC','','WL3 อนุมัติแล้ว กรุณาตรวจที่อยู่และจำนวนในใบเบิกแนบ จากนั้นเปิด Request Status → Review และกด Submit เพื่อส่งให้ BE ตรวจสต็อกรอบสุดท้าย',...mailDetails(x,'sc')
   ].join('\n')}
   show(x,[mail],files,'WL3 → SC')
