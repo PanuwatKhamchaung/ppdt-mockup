@@ -1,15 +1,41 @@
 // Local-only SC outbox. No external mail transport.
 const scMail=(()=>{
  async function files(x){return [{name:x.id+'_Stock_Requisition.pdf',mime:'application/pdf',data:await requisitionPDF(x)}]}
- const messages=x=>['Receiver','Service Infinity','CD • '+(x.cd||sales[x.r]||'–')].map((to,i)=>({
+ function mailDetails(x,mode){
+  const keys=Object.keys({...x.requested,...x.stock?.needs,...x.items})
+  const rows=keys.map(k=>{
+   const n=x.items?.[k]??0,req=x.requested?.[k]??x.stock?.needs?.[k]??'–'
+   const [code,name,,price]=products[k]
+   return code+' • '+name+'\nขอ '+req+' PCS | '+(mode==='sc'?'อนุมัติ':'จัดส่ง')+' '+n+' PCS ('+n/pack[k]+' CS × '+pack[k]+' PCS) | '+baht(price*n)
+  })
+  const prev=x.wl3Mail?.items
+  const diff=prev?keys.filter(k=>(prev[k]||0)!==(x.items?.[k]||0)).map(k=>products[k][0]+' จาก '+(prev[k]||0)+' เป็น '+(x.items?.[k]||0)+' PCS'):[]
+  const summary=x.items?units(x.items)+' PCS ('+caseCount(x.items)+' CS)':x.detail
+  return [
+   '', 'เลขที่คำขอ '+x.id+' • '+(mode==='sc'?'รอ SC ตรวจสอบ':'ปิดคำขอแล้ว'),
+   'ประเภทคำขอ '+requestType(x)+' | ประเภทสินค้า '+(x.type||'–'),
+   'CD / Sales '+(x.cd||sales[x.r]||'–')+' | ทีม '+(x.asm||'–'),
+   'วันที่ขอ '+(x.day?date(x.day):'–')+' | วันที่ต้องการรับสินค้า '+(x.due?date(x.due):'–'),
+   'ลูกค้า '+(x.customer||'–'),'ที่อยู่จัดส่ง '+(x.address||defaultAddress(x.r,x.customer)||'–'),
+   'วัตถุประสงค์ '+(x.remark||'–'),'',
+   mode==='sc'?'รายการที่ WL3 อนุมัติ • รอ BE ตรวจสอบรอบสุดท้าย':'รายการจัดส่งที่ยืนยันแล้ว',
+   ...rows,'รวม '+(summary||'–')+' • '+baht(x.value),
+   ...(diff.length?['','ยอดจัดส่งที่เปลี่ยนจากใบอนุมัติ WL3',...diff]:[]),
+   '', 'เอกสารแนบ '+x.id+'_Stock_Requisition.pdf',
+   mode==='sc'?'เปิด Sampling → Request Status → ค้นหา '+x.id+' → Review → Submit เพื่อส่งให้ BE ตรวจสอบรอบสุดท้าย':'หากพบข้อมูลไม่ตรง กรุณาแจ้งทีม BE พร้อมเลขที่คำขอและรหัส SKU ก่อนดำเนินการ',
+   '', 'ขอบคุณครับ','UFS Sampling'
+  ]
+ }
+ const messages=x=>['Receiver','Service Infinity',requestType(x)+' • '+(x.cd||sales[x.r]||'–')].map((to,i)=>({
   to,mailbox:['receiver','service-infinity','cd'][i],
   subject:'[UFS] '+x.id+' / '+(x.scSubmittedAt?'BE final review completed':'SC submitted')+' - '+['Stock Requisition','Delivery coordination','Request confirmation'][i],
   body:[
-   'เรียน '+to,
+   'เรียน '+to,'',
    (x.scSubmittedAt?'BE':'SC')+' ยืนยันรายการสินค้าสำหรับคำขอ '+x.id+' แล้ว',
-   ['กรุณาตรวจสอบใบขอเบิกสินค้าและเตรียมสินค้าตามจำนวนในเอกสารแนบ','กรุณาประสานงานจัดส่งสินค้าตามที่อยู่และวันที่ระบุด้านล่าง','กรุณาตรวจสอบรายการและจำนวนสินค้าที่จะจัดส่งให้ลูกค้าในเอกสารแนบ'][i],
-   '', 'ลูกค้า '+x.customer,'ที่อยู่จัดส่ง '+(x.address||defaultAddress(x.r,x.customer)||'–'),
-   'วันที่ต้องการรับสินค้า '+date(x.due),'จำนวน '+units(x.items)+' PCS ('+caseCount(x.items)+' ลัง)','ยอดรวม '+baht(x.value)
+   ['กรุณาจัดสินค้าตามจำนวนจัดส่งในใบเบิก ตรวจรหัสสินค้าและจำนวนลังให้ตรงกันก่อนส่งมอบให้ Service Infinity หากสินค้าไม่ครบ โปรดแจ้ง BE ก่อนส่งมอบ',
+    'กรุณาตรวจสอบสถานที่และวันที่ต้องการรับสินค้า ประสานเวลารับของกับ Receiver และแจ้งกำหนดส่งให้ผู้ขอทราบ เมื่อส่งสำเร็จกรุณาเก็บหลักฐานการรับสินค้า',
+    'กรุณาตรวจยอดจัดส่งสุดท้ายเทียบกับจำนวนที่ขอ และแจ้งลูกค้าหากจำนวนเปลี่ยนแปลง สถานะ Complete หมายถึงปิดขั้นตอนคำขอ ยังไม่ใช่การยืนยันว่าลูกค้าได้รับสินค้าแล้ว'][i],
+   ...mailDetails(x,'final')
   ].join('\n')
  }))
  const wrap=data=>data.match(/.{1,76}/g).join('\r\n')
@@ -24,9 +50,7 @@ const scMail=(()=>{
  function showApproval(record){
   const x=record.wl3Mail
   const mail={to:'SC',from:'WL3',subject:'[UFS] '+x.id+' / WL3 approved - Stock Requisition',body:[
-   'เรียนทีม SC','WL3 อนุมัติคำขอ '+x.id+' แล้ว กรุณาตรวจสอบใบขอเบิกสินค้าที่แนบก่อนกด Submit เพื่อส่งต่อให้ BE ตรวจสอบสต็อกรอบสุดท้าย','',
-   'ลูกค้า '+x.customer,'ที่อยู่จัดส่ง '+(x.address||'–'),'วันที่ต้องการรับสินค้า '+date(x.due),
-   x.items?'จำนวน '+units(x.items)+' PCS':x.detail,'ยอดรวม '+baht(x.value)
+   'เรียนทีม SC','','WL3 อนุมัติคำขอ '+x.id+' แล้ว กรุณาตรวจสอบลูกค้า ที่อยู่ วันที่ต้องการรับ และจำนวนสินค้าในใบเบิกที่แนบมา หากข้อมูลไม่ตรง กรุณาแจ้งผู้ขอก่อนดำเนินการ','ขั้น SC ตรวจสอบได้อย่างเดียว การปรับ Delivery PCS เป็นหน้าที่ของ BE รอบสุดท้าย',...mailDetails(x,'sc')
   ].join('\n')}
   show(x,[mail],files,'WL3 → SC')
  }
