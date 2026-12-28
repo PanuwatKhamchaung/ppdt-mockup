@@ -20,15 +20,15 @@ const scMail=(()=>{
    'ขอบคุณครับ','UFS Sampling'
   ]
  }
- const messages=x=>['Receiver','Service Infinity',requestType(x)+' • '+(x.cd||sales[x.r]||'–')].map((to,i)=>({
-  to,mailbox:['receiver','service-infinity','cd'][i],
+ const messages=x=>['WH','Service Infinity',requestType(x)+' • '+(x.cd||sales[x.r]||'–')].map((to,i)=>({
+  to,mailbox:['wh','service-infinity','cd'][i],
   subject:'[UFS] '+x.id+' | '+['Prepare stock','Arrange delivery','Final quantity confirmed'][i],
   body:[
    'เรียน '+to,'',
    ['กรุณาเตรียมสินค้าตามใบเบิกแนบและส่งมอบให้ Service Infinity หากจำนวนไม่ครบ โปรดแจ้ง BE ก่อนส่งมอบ',
-    'กรุณาประสาน Receiver และยืนยันวันส่งกับผู้ขอ และเก็บหลักฐานเมื่อลูกค้ารับสินค้า',
+    'กรุณาประสาน WH และยืนยันวันส่งกับผู้ขอ และเก็บหลักฐานเมื่อลูกค้ารับสินค้า',
     'BE ยืนยันยอดสุดท้ายแล้ว กรุณาตรวจจำนวนและแจ้งลูกค้าหากมีการเปลี่ยนแปลง'][i],
-   ...mailDetails(x,['receiver','delivery','requester'][i])
+   ...mailDetails(x,['wh','delivery','requester'][i])
   ].join('\n')
  }))
  function emailLayout(x,to,instruction,url){
@@ -70,8 +70,8 @@ const scMail=(()=>{
  }
  function messageHtml(m,x){
   const action=m.from?'to review the approved request and submit it to BE for final stock review.':{
-   receiver:'to review the final quantities and prepare the goods for Service Infinity.',
-   'service-infinity':'to check the delivery address and coordinate dispatch with the receiver.',
+   wh:'to review the final quantities and prepare the goods for Service Infinity.',
+   'service-infinity':'to check the delivery address and coordinate dispatch with WH.',
    cd:'to review the confirmed quantities and inform the customer of any changes.'
   }[m.mailbox]
   return emailLayout(x,m.to,action)
@@ -92,7 +92,7 @@ const scMail=(()=>{
   ].join('\n')}
   show(x,[mail],files,'WL3 → SC')
  }
- function show(x,mailList=messages(x),makeFiles=files,title=(x.scSubmittedAt?'BE':'SC')+' → Receiver, Service Infinity, CD'){
+ function show(x,mailList=messages(x),makeFiles=files,title=(x.scSubmittedAt?'BE':'SC')+' → WH, Service Infinity, CD'){
   pop.style.width='1180px';pop.addEventListener('close',()=>{pop.style.width=''},{once:true})
   pop.oncancel=null
   pop.innerHTML='<div class="row"><h2>'+title+' • Email preview</h2><button class="right black" onclick="pop.close()">Close</button></div><p class="wait">จำลองการส่งเท่านั้น • ยังไม่ได้ส่งอีเมลจริง</p><p>'+esc(x.id)+' • '+new Date(x.sentAt).toLocaleString('th-TH')+'</p><h3>เอกสารแนบ • ใบขอเบิกสินค้า (PDF)</h3><div class="row" id="attachments">Preparing files…</div>'+mailList.map((m,i)=>'<details '+(i===0?'open':'')+'><summary>'+ (i+1)+'. '+esc(m.to)+'</summary><b>'+esc(m.subject)+'</b>'+messageHtml(m,x)+'<button class="secondary" disabled>Download email (.eml)</button></details>').join('')
