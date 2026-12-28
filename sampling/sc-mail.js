@@ -2,14 +2,22 @@
 const scMail=(()=>{
  async function files(x){return [{name:x.id+'_Stock_Requisition.pdf',mime:'application/pdf',data:await requisitionPDF(x)}]}
  function mailDetails(x,mode){
-  const prev=x.wl3Mail?.items
-  const changed=prev&&Object.keys({...prev,...x.items}).some(k=>(prev[k]||0)!==(x.items?.[k]||0))
+  const sc=mode==='sc'
+  const prev=sc?x.requested:x.wl3Mail?.items
+  const changed=prev&&x.items?Object.keys({...prev,...x.items}).filter(k=>(prev[k]||0)!==(x.items[k]||0)):[]
+  const qty=x.items?units(x.items)+' PCS ('+caseCount(x.items)+' CS)':x.detail||'–'
   return [
-   '',(x.customer||'–')+' • ต้องการรับ '+(x.due?date(x.due):'–'),
-   ...(mode==='delivery'?['จัดส่งที่ '+(x.address||defaultAddress(x.r,x.customer)||'–')]:[]),
-   (x.items?units(x.items)+' PCS ('+caseCount(x.items)+' CS)':x.detail||'–')+' • '+baht(x.value),
-   ...(changed&&mode==='requester'?['ยอดเปลี่ยนจากที่ WL3 อนุมัติ กรุณาตรวจใบเบิกฉบับแนบ']:[]),
-   '','UFS Sampling'
+   '', 'คำขอ '+x.id+' • '+(x.type||'Sampling')+' • '+(sc?'รอ SC ตรวจสอบ':'ยืนยันยอดจัดส่งแล้ว'),
+   'ผู้ขอ '+(x.cd||sales[x.r]||requestType(x))+' | ทีม '+(x.asm||'–'),
+   'ลูกค้า '+(x.customer||'–')+' | ต้องการรับ '+(x.due?date(x.due):'–'),
+   ...(mode==='delivery'||sc?['ที่อยู่จัดส่ง '+(x.address||defaultAddress(x.r,x.customer)||'–')]:[]),
+   ...(x.remark&&mode!=='delivery'?['วัตถุประสงค์ '+x.remark]:[]),
+   (sc?'ยอดอนุมัติ ':'ยอดจัดส่ง ')+qty+' • '+baht(x.value),
+   ...(changed.length&&mode!=='delivery'?[sc?'จำนวนที่ต่างจากยอดขอ (รวมการปัดเต็มลัง)':'จำนวนที่เปลี่ยนจากยอดอนุมัติ WL3',
+    ...changed.slice(0,3).map(k=>'• '+products[k][0]+'  '+(prev[k]||0)+' → '+(x.items[k]||0)+' PCS'),
+    ...(changed.length>3?['อีก '+(changed.length-3)+' รายการ ดูในใบเบิกแนบ']:[])]:[]),
+   '', 'เอกสารแนบ '+x.id+'_Stock_Requisition.pdf',
+   'ขอบคุณครับ','UFS Sampling'
   ]
  }
  const messages=x=>['Receiver','Service Infinity',requestType(x)+' • '+(x.cd||sales[x.r]||'–')].map((to,i)=>({
@@ -17,9 +25,9 @@ const scMail=(()=>{
   subject:'[UFS] '+x.id+' | '+['Prepare stock','Arrange delivery','Final quantity confirmed'][i],
   body:[
    'เรียน '+to,'',
-   ['กรุณาเตรียมสินค้าตามใบเบิกแนบและส่งมอบให้ Service Infinity',
-    'กรุณาประสาน Receiver และแจ้งกำหนดส่งให้ผู้ขอทราบ',
-    'ยืนยันยอดจัดส่งแล้ว กรุณาแจ้งลูกค้าตามใบเบิกแนบ'][i],
+   ['กรุณาเตรียมสินค้าตามใบเบิกแนบและส่งมอบให้ Service Infinity หากจำนวนไม่ครบ โปรดแจ้ง BE ก่อนส่งมอบ',
+    'กรุณาประสาน Receiver และยืนยันวันส่งกับผู้ขอ และเก็บหลักฐานเมื่อลูกค้ารับสินค้า',
+    'BE ยืนยันยอดสุดท้ายแล้ว กรุณาตรวจจำนวนและแจ้งลูกค้าหากมีการเปลี่ยนแปลง'][i],
    ...mailDetails(x,['receiver','delivery','requester'][i])
   ].join('\n')
  }))
@@ -35,7 +43,7 @@ const scMail=(()=>{
  function showApproval(record){
   const x=record.wl3Mail
   const mail={to:'SC',from:'WL3',subject:'[UFS] '+x.id+' | WL3 approved',body:[
-   'เรียนทีม SC','','WL3 อนุมัติแล้ว กรุณาตรวจใบเบิกแนบและกด Submit ส่งให้ BE ตรวจสต็อกรอบสุดท้าย',...mailDetails(x,'sc')
+   'เรียนทีม SC','','WL3 อนุมัติแล้ว กรุณาตรวจที่อยู่และจำนวนในใบเบิกแนบ จากนั้นเปิด Request Status → Review และกด Submit เพื่อส่งให้ BE ตรวจสต็อกรอบสุดท้าย',...mailDetails(x,'sc')
   ].join('\n')}
   show(x,[mail],files,'WL3 → SC')
  }
