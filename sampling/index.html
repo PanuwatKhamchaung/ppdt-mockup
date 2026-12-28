@@ -565,6 +565,8 @@ let masterIndex=0,masterData
 function masterNav(p){
  $('nav').insertAdjacentHTML('beforeend','<button id="masterToggle" aria-expanded="'+(p===7)+'" onclick="filterMenu(this.ariaExpanded!==\'true\')">'+icon('master')+pilotLabel('Master List')+'</button>'+
  masterNames.map((name,i)=>'<button class="masterChild '+(p===7&&i===masterIndex?'on':'')+'" onclick="masterPage('+i+')">'+name+'</button>').join(''))
+ $('nav').insertAdjacentHTML('beforeend','<button type="button" id="emailExamples" title="ตัวอย่าง Email (เปิดแท็บใหม่)"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="4.5" width="20" height="15" rx="3"/><path d="M3 6l9 7 9-7"/></svg>ตัวอย่าง Email</button>')
+ $('emailExamples').onclick=()=>window.open('email-preview/index.html','_blank','noopener')
  filterMenu(p===7)
 }
 function filterMenu(open){
