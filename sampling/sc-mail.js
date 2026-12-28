@@ -40,23 +40,33 @@ const scMail=(()=>{
    ['Request No.',x.id],['Item Type',x.type],['Customer',x.customer],
    ['Delivery Address',addr],['Changed Delivery Address',x.addressChanged?x.address:'—'],['Required Date',x.due?date(x.due):'—']
   ]
-  const headings=['SKU','Product Name','Item Type','Requester PCS','Delivery PCS','฿ / PCS','฿ / CS','PCS / CS','CS','ยอดรวม (฿)']
+  const headings=['SKU','Product Name','Item Type','Requested PCS','Delivery PCS','฿ / PCS','฿ / CS','PCS / CS','CS','Amount']
   const keys=Object.keys({...x.requested,...x.stock?.needs,...x.items})
-  const cell=(v,i,head=false)=>'<td style="padding:10px 8px;border:0;border-bottom:1px solid #e4e8f1;text-align:'+(i<3?'left':'right')+';font: '+(head||i===9?'bold ':'')+'11px Arial,Tahoma,sans-serif;white-space:'+(i===1?'normal':'nowrap')+';color:'+(head?'#88400d':'#203450')+'">'+esc(v)+'</td>'
+  const cell=(v,i,head=false)=>'<td style="padding:12px 7px;border:0;border-bottom:1px solid #e4e8f1;text-align:'+(i<3?'left':'right')+';font: '+(head||i===9?'bold ':'')+'12px Arial,Tahoma,sans-serif;white-space:'+(i===1||head?'normal':'nowrap')+';color:'+(head?'#88400d':'#203450')+'">'+esc(v)+'</td>'
   const rows=keys.map((k,j)=>{
    const [sku,name,,price]=products[k],pcs=x.items?.[k]??0,cs=pcs/pack[k]
    const delivery=x.stock?.confirmed?.[k]??x.requested?.[k]??pcs
    return '<tr bgcolor="'+(j%2?'#f8f9fc':'#ffffff')+'">'+[sku,name,x.type,x.requested?.[k]??pcs,delivery,money(db[3][k][8]??price),money(price*pack[k]),pack[k],cs,money(pcs*price)].map((v,i)=>cell(v,i)).join('')+'</tr>'
   }).join('')
   const href=url||location.href.split(/[?#]/)[0]+'?request='+encodeURIComponent(x.id)
-  return '<div lang="en" style="background:white;padding:12px 4px;font:14px/1.45 Tahoma,Arial,sans-serif;color:#101828;text-align:left;white-space:normal">'+
-   '<div>Dear : '+esc(to)+'</div><div style="margin:18px 0 24px 22px;color:#001cd4">'+
-   '<p style="margin:0 0 18px;color:#065cd6">Please <a style="display:inline;padding:0;color:#005bc4;text-decoration:underline;font-weight:bold" target="_blank" rel="noopener" href="'+esc(href)+'">Click here</a> '+esc(instruction)+'</p>'+
-   fields.map(([label,value])=>'<div style="margin-bottom:9px"><b>'+label+' : </b>'+esc(value||'—')+'</div>').join('')+'</div>'+
-   '<div style="background:#f3f5f9;padding:12px;color:#213550;font:12px Arial,Tahoma,sans-serif"><b>Select SKU &amp; Quantity</b>'+
-   '<div style="overflow-x:auto;margin:10px 0;border-radius:10px"><table width="100%" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse"><tr bgcolor="#fff0df">'+headings.map((v,i)=>cell(v,i,true)).join('')+'</tr>'+rows+'</table></div>'+
-   '<div style="text-align:right"><b style="float:left">'+(x.items?units(x.items)+' units':esc(x.detail))+'</b><b>Total Request &nbsp; '+money(x.value)+'</b></div></div>'+
-   '<div style="margin:22px 10px;color:#13489b"><b>Remark:</b> '+esc(x.remark||'—')+'</div></div>'
+  const layout='role="presentation" width="100%" cellspacing="0" cellpadding="0" style="width:100%;border:0;border-collapse:collapse;table-layout:fixed"'
+  const tile=(label,value)=>'<td valign="top" style="background:#f3f3fc;text-align:left;border:0;padding:14px 16px;color:#564e8e;font:12px Arial,sans-serif">'+label+'<div style="font:bold 18px Arial,sans-serif;color:#222e51;margin-top:6px">'+esc(value)+'</div></td>'
+  const field=i=>'<div style="margin:7px 0;font-size:13px"><b style="color:#54627c">'+fields[i][0]+' &nbsp;</b> '+esc(fields[i][1]||'—')+'</div>'
+  const group=(name,body)=>'<td valign="top" style="background:white;text-align:left;padding:16px;border:1px solid #e4e8f1;color:#23385b"><b style="font-size:15px;color:#393477">'+name+'</b>'+body+'</td>'
+  const pieces=x.items?units(x.items):0
+  const cases=x.items?caseCount(x.items):0
+  const count=Object.values(x.items||{}).filter(n=>n>0).length
+  return '<div lang="en" style="background:#fff;font:14px/1.5 Arial,Tahoma,sans-serif;color:#202f4a;text-align:left;white-space:normal">'+
+   '<div style="background:#202e50;border-left:5px solid #fb853f;border-radius:10px;padding:17px 20px;color:white"><div style="font:bold 11px Arial;color:#ffbd8e;letter-spacing:1.6px">UFS &nbsp; / &nbsp; SAMPLING</div><div style="font:bold 22px Arial;margin-top:7px">Stock requisition &nbsp;·&nbsp; '+esc(x.id)+'</div></div>'+
+   '<div style="padding:17px 2px"><b>Dear '+esc(to)+',</b><div style="margin:6px 0 13px">Please '+esc(instruction.replace(/^to /,''))+'</div>'+
+   '<a style="display:inline-block;background:#bc460c;border:10px solid #bc460c;border-width:10px 18px;border-radius:8px;font:bold 14px Arial;color:#fff;text-decoration:none" target="_blank" rel="noopener" href="'+esc(href)+'">Open request &nbsp;→</a></div>'+
+   '<table '+layout+'><tr>'+tile('Required date',fields[10][1])+tile('Packed quantity',x.items?pieces+' PCS / '+cases+' CS':'—')+tile('Total request',money(x.value))+'</tr></table>'+
+   '<table '+layout+'><tr>'+group('Requester',field(0)+field(4)+field(1)+field(2)+field(3))+group('Delivery details',field(7)+field(8)+(x.addressChanged?'<div style="background:#fff0dc;padding:6px">'+field(9)+'</div>':field(9))+field(6))+'</tr></table>'+
+   '<div style="margin:20px 0 10px;font-size:16px"><b>SKU &amp; Quantity</b> &nbsp; <small style="color:#616e83">'+count+' SKU</small></div>'+
+   '<div style="overflow-x:auto"><table width="100%" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;table-layout:auto"><tr bgcolor="#ffefdf">'+headings.map((v,i)=>cell(v,i,true)).join('')+'</tr>'+rows+'</table></div>'+
+   '<div style="padding:12px 10px;background:#f3f5fa;text-align:right"><b>Total request &nbsp; '+money(x.value)+'</b></div>'+
+   '<div style="margin:10px 0;color:#596981;font-size:12px">PCS = pieces &nbsp; · &nbsp; CS = cases. Totals are rounded up to full cases per SKU.</div>'+
+   '<div style="padding:12px 15px;border-left:3px solid #f48a46;background:#fff8f1"><b>Remark</b> &nbsp; '+esc(x.remark||'—')+'</div></div>'
  }
  function messageHtml(m,x){
   const action=m.from?'to review the approved request and submit it to BE for final stock review.':{
